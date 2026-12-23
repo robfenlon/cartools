@@ -1,0 +1,4 @@
+#!/bin/sh
+# Pushing to main goes live, so check everything first.
+# To push anyway: git push --no-verify
+npm run check

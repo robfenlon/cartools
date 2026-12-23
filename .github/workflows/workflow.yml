@@ -4,9 +4,24 @@ on:
   push:
     branches:
     - main
+  pull_request:
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@main
+    - uses: actions/setup-node@main
+      with:
+        node-version: 24
+        cache: npm
+    - run: npm ci
+    - run: npm run check
+
   deploy:
+    # only if the checks pass, and not for pull requests
+    needs: check
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@main

@@ -47,6 +47,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "check": "eslint . && vitest --run",
+    "prepare": "git config core.hooksPath .githooks || exit 0"
   }
 }
