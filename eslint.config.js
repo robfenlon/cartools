@@ -19,6 +19,10 @@ export default [
     },
   },
   {
+    files: ['offline/serviceWorker.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['**/*.test.{js,jsx}'],
     languageOptions: { globals: globals.vitest },
   },

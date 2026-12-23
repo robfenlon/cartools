@@ -168,3 +168,38 @@ describe('on a phone', () => {
     expect(drawnHighlights()).toBe('#ffe600');
   });
 });
+
+describe('full screen', () => {
+  beforeEach(() => {
+    Element.prototype.scrollTo = vi.fn();
+  });
+
+  afterEach(() => {
+    delete Element.prototype.scrollTo;
+  });
+
+  test('is linked to from a test', async () => {
+    await open('autotest-library/winter-autotest/test-1');
+
+    expect(screen.getByRole('link', { name: 'Full screen' }))
+      .toHaveAttribute('href', '#/autotest-library/winter-autotest/test-1/full-screen');
+  });
+
+  test('moves between tests, and closes to the one being shown', async () => {
+    await open('autotest-library/winter-autotest/test-1/full-screen');
+    const click = name => act(async () => {
+      fireEvent.click(screen.getByRole('button', { name }));
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+    });
+
+    expect(screen.getByRole('heading', { name: 'Test 1' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Previous test' })).toBeDisabled();
+
+    await click('Next test');
+    expect(screen.getByRole('heading', { name: 'Test 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next test' })).toBeDisabled();
+
+    await click('Close');
+    expect(window.location.hash).toBe('#/autotest-library/winter-autotest/test-2');
+  });
+});

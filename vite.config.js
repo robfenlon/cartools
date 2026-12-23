@@ -1,8 +1,10 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
+import offline from './offline/vitePlugin.js';
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), offline()],
   build: {
     // the deploy workflow uploads this folder
     outDir: 'build',

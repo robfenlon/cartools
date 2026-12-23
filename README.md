@@ -55,6 +55,11 @@ Each event has its own page, and so does each test, so either can be shared as a
 - **Print** a single test, or **Print all tests** for an event, one to an A4 page.
 - **Highlighting** shows or hides the coloured sections, including on prints. It's off to begin with, and the browser remembers your choice.
 - **Edit a copy** opens a test in the mapper without changing the original.
+- **Full screen** shows just the diagram. Swipe, or use the arrow keys, to move between tests.
+
+### Without a signal
+
+The first visit saves the whole site in the browser, including every event, so it then works offline. Open it once with a connection before relying on it. Safari may clear it after a week without a visit, unless the site has been added to the home screen.
 
 ## Adding an event
 
@@ -147,6 +152,7 @@ src/
   components/          shared between tools
   App.jsx              menu and navigation
   theme.js             colours and fonts
+offline/               saves the site in the browser, for use without a signal
 ```
 
 ### Adding a tool
@@ -161,6 +167,8 @@ Create a folder under `src/applications/` whose `index.jsx` default-exports a co
 ## Deployment
 
 A push to `main` goes live. GitHub Actions runs the checks, and if they pass, builds the app, copies it to an S3 bucket and clears the CloudFront cache. Pull requests are checked but not deployed.
+
+Browsers show their saved copy of the site first, and download a new version in the background. Anyone with the site open is then offered a **Refresh**; otherwise they'll get it the next time they open it. This only happens in builds, not on the dev server.
 
 The workflow is in `.github/workflows/workflow.yml`, and needs these repository secrets:
 

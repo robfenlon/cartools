@@ -6,13 +6,14 @@ import PageHeader from '../../components/PageHeader';
 import useHashRoute from '../../useHashRoute';
 import { events } from './catalogue';
 import EventPage from './eventPage';
+import FullScreen from './fullScreen';
 import MapCard, { CardGrid } from './mapCard';
 import TestViewer from './testViewer';
 
-// The address is autotest-library/<event id>/<test id>
+// The address is autotest-library/<event id>/<test id>/full-screen
 export default function AutotestLibrary() {
   const route = useHashRoute();
-  const [, eventId, testId] = route.split('/');
+  const [, eventId, testId, view] = route.split('/');
   const event = events.find(({ id }) => id === eventId);
   const test = event?.tests.find(({ id }) => id === testId);
 
@@ -20,6 +21,9 @@ export default function AutotestLibrary() {
     window.scrollTo(0, 0);
   }, [route]);
 
+  if (test && view === 'full-screen') {
+    return <FullScreen event={event} test={test} />;
+  }
   if (test) {
     return <TestViewer event={event} key={route} test={test} />;
   }

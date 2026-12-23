@@ -17,6 +17,7 @@ import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 
 import { applications } from './applications';
+import UpdateNotice from './components/UpdateNotice';
 import Home from './Home';
 import theme, { signGreen, signYellow } from './theme';
 import useHashRoute from './useHashRoute';
@@ -121,6 +122,7 @@ function App() {
           </React.Suspense>
         </Box>
       </Box>
+      <UpdateNotice />
     </ThemeProvider>
   );
 }
