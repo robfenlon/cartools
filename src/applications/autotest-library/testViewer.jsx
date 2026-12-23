@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -21,21 +20,20 @@ export default function TestViewer({ event, test }) {
   const previous = event.tests[index - 1];
   const next = event.tests[index + 1];
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  // the event's details may have changed since the test was saved
+  const editCopy = () => sendCopy(JSON.stringify({ ...JSON.parse(text), eventName: event.name }));
 
   return (
     <Box sx={{ maxWidth: 800 }}>
-      <Button href="#/autotest-library" startIcon={<ArrowBackIcon />} sx={{ mb: 1, ml: -1 }}>
-        All events
+      <Button href={`#/${event.route}`} startIcon={<ArrowBackIcon />} sx={{ mb: 1, ml: -1 }}>
+        {event.name}
       </Button>
-      <PageHeader title={test.name} description={[event.name, event.date].filter(Boolean).join(', ')}>
+      <PageHeader title={test.name} description={event.summary}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           <Button
             disabled={!text}
             href="#/autotest-map"
-            onClick={() => sendCopy(text)}
+            onClick={editCopy}
             startIcon={<EditIcon />}
           >
             Edit a copy

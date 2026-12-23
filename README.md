@@ -17,12 +17,24 @@ npm run preview    # serve the production build
 
 ## Adding autotest events
 
-In the Autotest Mapper, save each test, then put the files in a folder named after the event:
+Each event in the Autotest Library is a folder. Its name is used in links, so stick to lowercase letters, numbers and hyphens:
 
 ```
-src/applications/autotest-library/events/2026-12-27 Winter Autotest/test-1.json
-src/applications/autotest-library/events/2026-12-27 Winter Autotest/test-2.json
+src/applications/autotest-library/events/winter-autotest-2026/event.json
+src/applications/autotest-library/events/winter-autotest-2026/test-1.json
+src/applications/autotest-library/events/winter-autotest-2026/test-2.json
 ```
 
-They're shown in the Autotest Library. Start the folder name with the date to list the newest first.
+Save the tests from the Autotest Mapper, and describe the event in `event.json`:
+
+```json
+{
+  "name": "Winter Autotest",
+  "date": "2026-12-27",
+  "location": "The Airfield",
+  "description": "Anything else worth knowing."
+}
+```
+
+Everything in `event.json` is optional. The newest event is listed first.
 Anything pushed to `main` is public, so wait to push a test that competitors shouldn't see yet.

@@ -1,61 +1,41 @@
+import { useEffect } from 'react';
 import Box from '@mui/material/Box';
-import Card from '@mui/material/Card';
-import CardActionArea from '@mui/material/CardActionArea';
 import Typography from '@mui/material/Typography';
 
 import PageHeader from '../../components/PageHeader';
 import useHashRoute from '../../useHashRoute';
 import { events } from './catalogue';
-import MapImage from './mapImage';
+import EventPage from './eventPage';
+import MapCard, { CardGrid } from './mapCard';
 import TestViewer from './testViewer';
-import useMapImage from './useMapImage';
 
-function AutotestLibrary() {
+// The address is autotest-library/<event id>/<test id>
+export default function AutotestLibrary() {
   const route = useHashRoute();
-  const event = events.find(({ tests }) => tests.some(test => test.route === route));
+  const [, eventId, testId] = route.split('/');
+  const event = events.find(({ id }) => id === eventId);
+  const test = event?.tests.find(({ id }) => id === testId);
 
-  if (event) {
-    const test = event.tests.find(test => test.route === route);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [route]);
+
+  if (test) {
     return <TestViewer event={event} key={route} test={test} />;
+  }
+  if (event) {
+    return <EventPage event={event} />;
   }
 
   return (
     <Box sx={{ maxWidth: 1040 }}>
       <PageHeader title="Autotest Library" description="Test diagrams from previous events." />
       {events.length === 0 && <Typography>No events have been added yet.</Typography>}
-      {events.map(({ date, id, name, tests }) => (
-        <Box component="section" key={id} sx={{ mb: 5 }}>
-          <Typography variant="h5" component="h2">{name}</Typography>
-          <Typography sx={{ color: 'text.secondary' }}>{date}</Typography>
-          <Box
-            sx={{
-              display: 'grid',
-              gap: 2,
-              gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
-              mt: 1.5,
-            }}
-          >
-            {tests.map(test => <TestCard key={test.id} test={test} />)}
-          </Box>
-        </Box>
-      ))}
+      <CardGrid>
+        {events.map(({ id, name, route, summary, tests }) => (
+          <MapCard key={id} path={tests[0]?.path} route={route} summary={summary} title={name} />
+        ))}
+      </CardGrid>
     </Box>
   );
 }
-
-const TestCard = ({ test }) => {
-  const { failed, image } = useMapImage(test.path, 0.5);
-
-  return (
-    <Card>
-      <CardActionArea href={`#/${test.route}`}>
-        <MapImage alt="" failed={failed} image={image} />
-        <Typography sx={{ borderTop: 1, borderColor: 'divider', fontWeight: 600, px: 1.5, py: 1 }}>
-          {test.name}
-        </Typography>
-      </CardActionArea>
-    </Card>
-  );
-};
-
-export default AutotestLibrary;

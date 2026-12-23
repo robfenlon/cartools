@@ -1,52 +1,57 @@
-// Maps saved as events/<event name>/<test name>.json are listed in the library.
-// Each is only downloaded when it's shown.
-const files = import.meta.glob('./events/*/*.json', { query: '?raw', import: 'default' });
+import dayjs from 'dayjs';
+
+// Each event is a folder: events/<event id>/event.json describes it, and the
+// other files are its tests. The ids are used in links.
+const manifests = import.meta.glob('./events/*/event.json', { eager: true, import: 'default' });
+
+// Each test is only downloaded when it's shown.
+const tests = import.meta.glob(
+  ['./events/*/*.json', '!./events/*/event.json'],
+  { query: '?raw', import: 'default' },
+);
 
 const compare = (a, b) => a.localeCompare(b, undefined, { numeric: true });
 
-const toSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const getFolder = path => path.split('/').at(-2);
 
-// "test-3.json" becomes "Test 3"
-const toTestName = fileName => {
-  const name = fileName.replace(/\.json$/, '').replace(/[-_]+/g, ' ');
+// "test-3" becomes "Test 3"
+const toTitle = id => {
+  const title = id.replaceAll('-', ' ');
 
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  return title.charAt(0).toUpperCase() + title.slice(1);
 };
 
-// "2026-12-27 Winter Autotest" is an event called Winter Autotest, on that date
-const parseFolder = folder => {
-  const [, year, month, day, name] = folder.match(/^(\d{4})-(\d{2})-(\d{2})[ _-]+(.+)$/) ?? [];
+// Combines events' details with their tests, newest event first.
+const getEvents = (manifests, testPaths) => {
+  const details = new Map(Object.entries(manifests).map(([path, manifest]) => [getFolder(path), manifest]));
+  const ids = new Set([...details.keys(), ...testPaths.map(getFolder)]);
 
-  return name
-    ? {
-      name,
-      date: new Date(year, month - 1, day)
-        .toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }),
-    }
-    : { name: folder, date: '' };
+  return [...ids]
+    .map(id => {
+      const { name = toTitle(id), date = '', location = '', description = '' } = details.get(id) ?? {};
+      const route = `autotest-library/${id}`;
+
+      return {
+        id,
+        name,
+        date,
+        // for showing under the name
+        summary: [date && dayjs(date).format('D MMMM YYYY'), location].filter(Boolean).join(', '),
+        description,
+        route,
+        tests: testPaths.filter(path => getFolder(path) === id).sort(compare).map(path => {
+          const testId = path.split('/').at(-1).replace(/\.json$/, '');
+
+          return { id: testId, name: toTitle(testId), path, route: `${route}/${testId}` };
+        }),
+      };
+    })
+    .sort((a, b) => compare(b.date, a.date) || compare(a.name, b.name));
 };
 
-// Groups file paths into events, newest first if their folders start with a date.
-const getEvents = paths => {
-  const folders = Map.groupBy(paths, path => path.split('/').at(-2));
-
-  return [...folders]
-    .sort(([a], [b]) => compare(b, a))
-    .map(([folder, testPaths]) => ({
-      ...parseFolder(folder),
-      id: toSlug(folder),
-      tests: testPaths.sort(compare).map(path => {
-        const fileName = path.split('/').at(-1);
-        const id = toSlug(fileName.replace(/\.json$/, ''));
-
-        return { id, name: toTestName(fileName), path, route: `autotest-library/${toSlug(folder)}/${id}` };
-      }),
-    }));
-};
-
-const events = getEvents(Object.keys(files));
+const events = getEvents(manifests, Object.keys(tests));
 
 // the saved file's text
-const loadTest = path => files[path]();
+const loadTest = path => tests[path]();
 
 export { events, getEvents, loadTest };
