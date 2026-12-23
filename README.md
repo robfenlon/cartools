@@ -32,7 +32,7 @@ Save the tests from the Autotest Mapper, and describe the event in `event.json`:
   "name": "Winter Autotest",
   "date": "2026-12-27",
   "location": "The Airfield",
-  "description": "Anything else worth knowing."
+  "description": "Anything else worth knowing." // optional
 }
 ```
 

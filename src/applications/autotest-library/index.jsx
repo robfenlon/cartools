@@ -29,7 +29,7 @@ export default function AutotestLibrary() {
 
   return (
     <Box sx={{ maxWidth: 1040 }}>
-      <PageHeader title="Autotest Library" description="Test diagrams from previous events." />
+      <PageHeader title="Autotest Library" description="Test diagrams for upcoming and previous events." />
       {events.length === 0 && <Typography>No events have been added yet.</Typography>}
       <CardGrid>
         {events.map(({ id, name, route, summary, tests }) => (
