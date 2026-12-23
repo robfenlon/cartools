@@ -1,8 +1,8 @@
-import React, { useReducer, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useReducer, useRef, useState } from 'react';
 
-import { FabricJSCanvas, useFabricJSEditor } from 'fabricjs-react';
 import Button from '@mui/material/Button';
 
+import FabricCanvas from './fabricCanvas';
 import ObjectsMenu from './objectsMenu';
 import SceneryMenu from './sceneryMenu';
 import registerPathEvents from './shapes/path.js';
@@ -19,19 +19,19 @@ const crosshairCursor = `url("data:image/svg+xml,${encodeURIComponent(crosshairS
 function AutotestMapper() {
   const [lineMode, changeLineMode] = useState(false);
   const lineDirection = useRef(1);
-  const [_ignored, forceUpdate] = useReducer(x => x + 1, 0);
-  const { editor, onReady } = useFabricJSEditor();
+  const [, forceUpdate] = useReducer(x => x + 1, 0);
+  const [canvas, setCanvas] = useState(null);
+  const editor = useMemo(() => canvas ? { canvas } : undefined, [canvas]);
   const inputFile = useRef(null)
 
-  const readyUp = canvas => {
-    parseInt(_ignored); // just to get rid of linter warning
-    onReady(canvas);
+  const readyUp = useCallback(canvas => {
+    setCanvas(canvas);
     canvas.setWidth(800);
     canvas.setHeight(750);
     canvas.freeDrawingCursor = crosshairCursor;
 
     registerPathEvents(canvas, lineDirection);
-  }
+  }, []);
 
   const deleteActiveObject = () => {
     editor?.canvas.getActiveObjects().forEach(object => editor?.canvas.remove(object));
@@ -101,7 +101,7 @@ function AutotestMapper() {
       <Button variant="contained" onClick={saveCanvas}>Save</Button>
       <Button variant="contained" onClick={() => inputFile.current.click()}>Load</Button>
       <Button variant="contained" onClick={printCanvas}>Print</Button>
-      <FabricJSCanvas className="sample-canvas" onReady={readyUp} />
+      <FabricCanvas onReady={readyUp} />
       <input type='file' id='file' ref={inputFile}
         onChange={handleFileChange} style={{ display: 'none' }} />
     </div>

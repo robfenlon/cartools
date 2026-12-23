@@ -1,27 +1,29 @@
 import * as React from 'react';
-import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
+import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutlineOutlined';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
-import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
+import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutlineOutlined';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import { IconButton, TextField } from '@mui/material';
-import { v1 } from 'uuid';
 
 import * as api from './api';
 import './index.css';
 
+let nextId = 0;
+const newTyre = () => ({
+  id: nextId++,
+  profile: 45,
+  radius: 15,
+  width: 195
+});
+
 function TyreSize() {
   const [distanceUnit, setDistanceUnit] = useState('metric');
-  const [rows, setRows] = useState([{
-    id: v1(),
-    profile: 45,
-    radius: 15,
-    width: 195
-  }]);
+  const [rows, setRows] = useState(() => [newTyre()]);
 
   const singleRoadUnit = distanceUnit === 'metric' ? 'km' : 'mile';
   const singleDistanceUnit = distanceUnit === 'metric' ? 'mm' : '"';
@@ -29,12 +31,7 @@ function TyreSize() {
   const addRow = () => {
     setRows([
       ...rows,
-      {
-        id: v1(),
-        profile: 45,
-        radius: 15,
-        width: 195
-      } // add one new item at the end
+      newTyre() // add one new item at the end
     ])
   }
 
