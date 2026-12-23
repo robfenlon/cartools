@@ -17,4 +17,11 @@ const getPrintHeading = ({ eventName, testNumber }) =>
 
 const getFileName = testNumber => (testNumber === '' ? 'test.json' : `test-${testNumber}.json`);
 
-export { fromSavedMap, getFileName, getPrintHeading, toSavedMap };
+const hasHighlights = ({ objects = [] }) => objects.some(object => object.highlights?.some(Boolean));
+
+const withoutHighlights = canvasData => ({
+  ...canvasData,
+  objects: canvasData.objects?.map(object => (object.highlights ? { ...object, highlights: [] } : object)),
+});
+
+export { fromSavedMap, getFileName, getPrintHeading, hasHighlights, toSavedMap, withoutHighlights };

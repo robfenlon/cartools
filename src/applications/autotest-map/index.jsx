@@ -20,6 +20,7 @@ import UndoIcon from '@mui/icons-material/Undo';
 import * as api from './api';
 import createEditor from './editor';
 import FabricCanvas from './fabricCanvas';
+import HighlightMenu from './highlightMenu';
 import { handleKeyDown, handleKeyUp } from './keyboard';
 import ObjectsMenu from './objectsMenu';
 import printMap from './printMap';
@@ -31,6 +32,8 @@ const getHint = ({ isRouteSelected, tool }) => {
   switch (tool) {
     case 'route':
       return 'Click to add points. Double-click or press Enter to finish. Press R to switch between forward and reverse.';
+    case 'highlight':
+      return 'Click on the route where the highlight should start, then where it should end. Press Esc to cancel.';
     case 'place':
       return 'Click on the map to place it, or press Esc to cancel.';
     case 'scenery':
@@ -215,6 +218,7 @@ function AutotestMapper() {
               <ToggleButton value={false}>Forward</ToggleButton>
               <ToggleButton value={true}>Reverse</ToggleButton>
             </ToggleButtonGroup>
+            <HighlightMenu disabled={!editorState.hasRoute} editor={editor} />
           </ToolGroup>
           <ToolGroup>
             <ToolIcon disabled={!editorState.canUndo} label="Undo" onClick={() => editor.undo()} shortcut="Ctrl+Z">

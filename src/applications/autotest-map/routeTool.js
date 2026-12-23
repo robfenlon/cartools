@@ -1,27 +1,22 @@
+import crosshairCursor from './crosshair';
 import { distance } from './curve';
 import Route from './shapes/route';
-
-// The system crosshair can be white, which is invisible on the canvas.
-// Black with a white edge, so it also shows up over black lines.
-const crosshairSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25">
-  <path d="M12.5 0V25M0 12.5H25" stroke="white" stroke-width="3"/>
-  <path d="M12.5 0V25M0 12.5H25" stroke="black"/>
-</svg>`;
-const crosshairCursor = `url("data:image/svg+xml,${encodeURIComponent(crosshairSvg)}") 12 12, crosshair`;
 
 // Adds a point per click, with a preview of the next section following the mouse.
 // Given a route, carries on from its end. Otherwise starts a new one.
 export default function createRouteTool({ canvas, isReversed, onFinish, route = new Route([]) }) {
   let points = route.getScenePoints();
   let reversed = points.slice(1).map((_, i) => Boolean(route.reversed[i]));
+  let { highlights } = route;
   let preview = null;
 
   const update = () => {
     const withPreview = preview && points.length > 0;
-    route.setRoute(
-      withPreview ? [...points, preview] : points,
-      withPreview ? [...reversed, isReversed()] : reversed,
-    );
+    route.setRoute({
+      points: withPreview ? [...points, preview] : points,
+      reversed: withPreview ? [...reversed, isReversed()] : reversed,
+      highlights,
+    });
     canvas.requestRenderAll();
   };
 
@@ -75,6 +70,7 @@ export default function createRouteTool({ canvas, isReversed, onFinish, route = 
     removeLastPoint() {
       points = points.slice(0, -1);
       reversed = reversed.slice(0, Math.max(points.length - 1, 0));
+      highlights = highlights.slice(0, reversed.length);
       update();
       return points.length;
     },

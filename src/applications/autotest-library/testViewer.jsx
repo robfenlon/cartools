@@ -10,11 +10,12 @@ import PrintIcon from '@mui/icons-material/PrintOutlined';
 import PageHeader from '../../components/PageHeader';
 import printMap from '../autotest-map/printMap';
 import { sendCopy } from '../autotest-map/session';
+import HighlightSwitch from './highlightSwitch';
 import MapImage from './mapImage';
 import useMapImage from './useMapImage';
 
 export default function TestViewer({ event, test }) {
-  const { failed, image, text } = useMapImage(test.path, 2);
+  const { canHighlight, failed, image, text } = useMapImage(test.path, 2);
   const title = `${event.name} - ${test.name}`;
   const index = event.tests.indexOf(test);
   const previous = event.tests[index - 1];
@@ -29,7 +30,8 @@ export default function TestViewer({ event, test }) {
         {event.name}
       </Button>
       <PageHeader title={test.name} description={event.summary}>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+          {canHighlight && <HighlightSwitch />}
           <Button
             disabled={!text}
             href="#/autotest-map"

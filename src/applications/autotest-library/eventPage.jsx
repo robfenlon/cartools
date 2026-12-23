@@ -5,15 +5,19 @@ import PrintIcon from '@mui/icons-material/PrintOutlined';
 import Typography from '@mui/material/Typography';
 
 import PageHeader from '../../components/PageHeader';
+import HighlightSwitch from './highlightSwitch';
 import { printMaps } from '../autotest-map/printMap';
 import MapCard, { CardGrid } from './mapCard';
-import { loadMapImage } from './useMapImage';
+import { loadMapImage, useCanHighlight } from './useMapImage';
+import useShowHighlights from './useShowHighlights';
 
 export default function EventPage({ event }) {
+  const [showHighlights] = useShowHighlights();
+  const canHighlight = useCanHighlight(event.tests);
   const printTests = () => printMaps(
     Promise.all(event.tests.map(async ({ name, path }) => ({
       heading: `${event.name} - ${name}`,
-      image: (await loadMapImage(path, 2)).image,
+      image: (await loadMapImage(path, 2, showHighlights)).image,
     }))),
     event.name,
   );
@@ -25,7 +29,10 @@ export default function EventPage({ event }) {
       </Button>
       <PageHeader title={event.name} description={event.summary}>
         {event.tests.length > 0 && (
-          <Button onClick={printTests} startIcon={<PrintIcon />} variant="contained">Print all tests</Button>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            {canHighlight && <HighlightSwitch />}
+            <Button onClick={printTests} startIcon={<PrintIcon />} variant="contained">Print all tests</Button>
+          </Box>
         )}
       </PageHeader>
       {event.description && <Typography sx={{ maxWidth: 640, mb: 3 }}>{event.description}</Typography>}

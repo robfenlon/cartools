@@ -55,23 +55,39 @@ test('getArrows spaces arrows evenly across sections, pointing along the route',
   arrows.forEach(({ angle }) => expect(angle).toBeCloseTo(Math.PI / 2));
 });
 
-test('insertPoint splits a section, keeping its direction', () => {
-  const { points, reversed } = curve.insertPoint(corner, [false, true], 1, { x: 120, y: 50 });
+test('insertPoint splits a section, keeping its direction and highlight', () => {
+  const route = { points: corner, reversed: [false, true], highlights: [null, 'pink'] };
+  const { points, reversed, highlights } = curve.insertPoint(route, 1, { x: 120, y: 50 });
 
   expect(points).toEqual([corner[0], corner[1], { x: 120, y: 50 }, corner[2]]);
   expect(reversed).toEqual([false, true, true]);
+  expect(highlights).toEqual([null, 'pink', 'pink']);
 });
 
 test.each([
-  ['the first', 0, [true, false]],
-  ['a middle', 1, [false, false]],
-  ['the last', 3, [false, true]],
-])('removePoint can remove %s point', (_, index, expected) => {
+  ['the first', 0, [true, false], ['pink', 'blue']],
+  ['a middle', 1, [false, false], [null, 'blue']],
+  ['the last', 3, [false, true], [null, 'pink']],
+])('removePoint can remove %s point', (_, index, expected, expectedHighlights) => {
   const four = [...corner, { x: 0, y: 100 }];
-  const { points, reversed } = curve.removePoint(four, [false, true, false], index);
+  const route = { points: four, reversed: [false, true, false], highlights: [null, 'pink', 'blue'] };
+  const { points, reversed, highlights } = curve.removePoint(route, index);
 
   expect(points).toEqual(four.filter((point, i) => i !== index));
   expect(reversed).toEqual(expected);
+  expect(highlights).toEqual(expectedHighlights);
+});
+
+test('highlightSections colours a range picked in either order', () => {
+  const expected = [null, 'pink', 'pink', 'blue'];
+
+  expect(curve.highlightSections([null, null, 'blue', 'blue'], 4, { from: 1, to: 2, colour: 'pink' })).toEqual(expected);
+  expect(curve.highlightSections([null, null, 'blue', 'blue'], 4, { from: 2, to: 1, colour: 'pink' })).toEqual(expected);
+});
+
+test('highlightSections removes highlights, and copes with a route that has none', () => {
+  expect(curve.highlightSections(['pink', 'pink'], 2, { from: 0, to: 0, colour: null })).toEqual([null, 'pink']);
+  expect(curve.highlightSections([], 2, { from: 1, to: 1, colour: 'pink' })).toEqual([null, 'pink']);
 });
 
 test('getNearestPoint finds the closest point', () => {

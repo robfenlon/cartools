@@ -10,6 +10,7 @@ const defaults = {
   strokeWidth: 2,
   strokeLineCap: 'round',
   reversed: [],
+  highlights: [],
   // Arrows stick out past the bounds, where a cached image would cut them off.
   objectCaching: false,
   // A route surrounds most of the map, so only react to clicks on the line itself.
@@ -56,16 +57,17 @@ const createMidpointControl = section => {
       ctx.restore();
     },
     actionHandler(event, { target }, x, y) {
-      let points = target.getScenePoints();
-      let { reversed } = target;
+      const points = target.getScenePoints();
+      const { reversed, highlights } = target;
+      const route = { points, reversed, highlights };
 
       if (inserted) {
         points[section + 1] = { x, y };
+        target.setRoute(route);
       } else {
-        ({ points, reversed } = curve.insertPoint(points, reversed, section, { x, y }));
+        target.setRoute(curve.insertPoint(route, section, { x, y }));
         inserted = true;
       }
-      target.setRoute(points, reversed);
       return true;
     },
   });
@@ -106,7 +108,8 @@ const createExtendControl = () => new Control({
   },
 });
 
-// The car's path: a smooth line through `points`, dashed where `reversed`.
+// The car's path: a smooth line through `points`, dashed where `reversed`,
+// over any `highlights`.
 export default class Route extends Polyline {
   static type = 'Route';
 
@@ -148,11 +151,12 @@ export default class Route extends Polyline {
   }
 
   // Replaces the points, which are positions on the canvas.
-  setRoute(points, reversed) {
+  setRoute({ points, reversed, highlights }) {
     const isNewLength = points.length !== this.points.length;
 
     this.points = points;
     this.reversed = reversed;
+    this.highlights = highlights;
     this.set({ angle: 0, scaleX: 1, scaleY: 1, skewX: 0, skewY: 0, flipX: false, flipY: false });
     if (isNewLength) {
       this.refreshControls();
@@ -170,17 +174,30 @@ export default class Route extends Polyline {
       return false;
     }
     if (points.length > 2) {
-      const route = curve.removePoint(points, this.reversed, index);
-      this.setRoute(route.points, route.reversed);
+      const { reversed, highlights } = this;
+      this.setRoute(curve.removePoint({ points, reversed, highlights }, index));
     }
     return true;
   }
 
-  switchDirectionAt(scenePoint) {
+  // The section closest to a position on the canvas, and how far away it is.
+  getNearestSection(scenePoint) {
     const local = util
       .sendPointToPlane(scenePoint, undefined, this.calcTransformMatrix())
       .add(this.pathOffset);
-    const index = curve.getNearestSection(this.getSections(), local);
+    const sections = this.getSections();
+    const index = curve.getNearestSection(sections, local);
+
+    return { index, distance: curve.getDistanceTo(sections[index], local) };
+  }
+
+  // Highlights a range of sections: { from, to, colour }
+  highlight(range) {
+    this.highlights = curve.highlightSections(this.highlights, this.points.length - 1, range);
+  }
+
+  switchDirectionAt(scenePoint) {
+    const { index } = this.getNearestSection(scenePoint);
 
     this.reversed = this.points.slice(1).map((_, i) => Boolean(this.reversed[i]) !== (i === index));
   }
@@ -199,9 +216,42 @@ export default class Route extends Polyline {
     };
   }
 
+  _renderHighlights(ctx, sections) {
+    const highlights = this.highlightPreview
+      ? curve.highlightSections(this.highlights, sections.length, this.highlightPreview)
+      : this.highlights;
+
+    ctx.save();
+    ctx.globalAlpha *= 0.45;
+    ctx.lineWidth = 18;
+    ctx.lineCap = 'butt';
+    ctx.lineJoin = 'round';
+    sections.forEach(({ start, startHandle, endHandle, end }, i) => {
+      const colour = highlights[i];
+      if (!colour) {
+        return;
+      }
+      // one line per run of a colour, as overlapping ends would look darker
+      if (highlights[i - 1] !== colour) {
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y);
+      }
+      ctx.bezierCurveTo(startHandle.x, startHandle.y, endHandle.x, endHandle.y, end.x, end.y);
+      if (highlights[i + 1] !== colour || i === sections.length - 1) {
+        ctx.strokeStyle = colour;
+        ctx.stroke();
+      }
+    });
+    ctx.restore();
+  }
+
   _render(ctx) {
     const sections = this.getSections();
     ctx.translate(-this.pathOffset.x, -this.pathOffset.y);
+    // Fabric draws here to see what was clicked, which should only be the line itself
+    if (ctx !== this.canvas?.pixelFindContext) {
+      this._renderHighlights(ctx, sections);
+    }
     ctx.strokeStyle = this.stroke;
     ctx.fillStyle = this.stroke;
     ctx.lineWidth = this.strokeWidth;
@@ -245,7 +295,11 @@ export default class Route extends Polyline {
   }
 
   toObject(propertiesToInclude = []) {
-    return { ...super.toObject(propertiesToInclude), reversed: [...this.reversed] };
+    return {
+      ...super.toObject(propertiesToInclude),
+      reversed: [...this.reversed],
+      highlights: [...this.highlights],
+    };
   }
 }
 

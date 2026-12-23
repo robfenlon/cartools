@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import renderMap from '../autotest-map/renderMap';
 import AutotestLibrary from './index';
 
 vi.mock('./catalogue', async importOriginal => {
@@ -13,14 +14,25 @@ vi.mock('./catalogue', async importOriginal => {
           description: 'Bring a coat.',
         },
       },
-      ['./events/winter-autotest/test-1.json', './events/winter-autotest/test-2.json'],
+      [
+        './events/winter-autotest/test-1.json',
+        './events/winter-autotest/test-2.json',
+        './events/spring-autotest/test-1.json',
+      ],
     ),
-    loadTest: async path => (path.includes('test-2') ? 'not JSON' : '{"objects":[]}'),
+    // only the winter event's first test is highlighted
+    loadTest: async path => {
+      if (path.includes('test-2')) {
+        return 'not JSON';
+      }
+      const highlights = path.includes('winter') ? ['#ffe600'] : [null];
+      return JSON.stringify({ objects: [{ type: 'Route', highlights }] });
+    },
   };
 });
 // Drawing needs a real browser.
 vi.mock('../autotest-map/renderMap', () => ({
-  default: async () => 'data:image/png;base64,',
+  default: vi.fn(async () => 'data:image/png;base64,'),
   pageSize: { width: 800, height: 1100 },
 }));
 
@@ -29,9 +41,51 @@ const open = async route => {
   await act(async () => render(<AutotestLibrary />));
 };
 
+const drawnHighlights = () => renderMap.mock.lastCall[0].objects[0].highlights;
+const getSwitch = () => screen.queryByRole('switch', { name: 'Highlighting' });
+
 afterEach(() => {
   window.location.hash = '';
+  window.localStorage.clear();
+  renderMap.mockClear();
 });
+
+test('leaves highlighting off until it is switched on, and remembers that', async () => {
+  await open('autotest-library/winter-autotest/test-1');
+
+  expect(getSwitch()).not.toBeChecked();
+  expect(drawnHighlights()).toEqual([]);
+
+  await act(async () => fireEvent.click(getSwitch()));
+
+  expect(getSwitch()).toBeChecked();
+  expect(drawnHighlights()).toEqual(['#ffe600']);
+  expect(window.localStorage.getItem('autotest-library.showHighlights')).toBe('true');
+});
+
+test('uses the remembered choice', async () => {
+  window.localStorage.setItem('autotest-library.showHighlights', 'true');
+
+  await open('autotest-library/winter-autotest/test-1');
+
+  expect(getSwitch()).toBeChecked();
+  expect(drawnHighlights()).toEqual(['#ffe600']);
+});
+
+test('offers highlighting on an event that has some', async () => {
+  await open('autotest-library/winter-autotest');
+
+  expect(getSwitch()).toBeInTheDocument();
+});
+
+test.each(['autotest-library/spring-autotest', 'autotest-library/spring-autotest/test-1'])(
+  'has no highlighting switch at %s, with nothing to highlight',
+  async route => {
+    await open(route);
+
+    expect(getSwitch()).not.toBeInTheDocument();
+  },
+);
 
 test('lists events', async () => {
   await open('autotest-library');

@@ -1,5 +1,6 @@
 // Turns a route's points into smooth curves. Section i joins point i to point i + 1,
-// and reversed[i] says whether the car drives that section in reverse.
+// reversed[i] says whether the car drives that section in reverse, and highlights[i]
+// is the colour it's highlighted in, if any.
 
 const samplesPerSection = 24;
 
@@ -94,9 +95,11 @@ const getArrows = (sections, spacing = 80) => {
   return arrows;
 };
 
+const getDistanceTo = (section, point) =>
+  Math.min(...sampleSection(section).map(sample => distance(sample, point)));
+
 const getNearestSection = (sections, point) => {
-  const distances = sections.map(section =>
-    Math.min(...sampleSection(section).map(sample => distance(sample, point))));
+  const distances = sections.map(section => getDistanceTo(section, point));
 
   return distances.indexOf(Math.min(...distances));
 };
@@ -107,26 +110,39 @@ const getNearestPoint = (points, to) => {
   return distances.indexOf(Math.min(...distances));
 };
 
-// Both halves of the split section keep its direction.
-const insertPoint = (points, reversed, section, point) => ({
+// Both halves of the split section keep its direction and highlight.
+const insertPoint = ({ points, reversed, highlights }, section, point) => ({
   points: points.toSpliced(section + 1, 0, point),
   reversed: reversed.toSpliced(section + 1, 0, Boolean(reversed[section])),
+  highlights: highlights.toSpliced(section + 1, 0, highlights[section] ?? null),
 });
 
-// The joined section takes the direction of the one before the removed point.
-const removePoint = (points, reversed, index) => ({
-  points: points.toSpliced(index, 1),
-  reversed: reversed.toSpliced(Math.min(index, reversed.length - 1), 1),
-});
+// The joined section takes after the one before the removed point.
+const removePoint = ({ points, reversed, highlights }, index) => {
+  const section = Math.min(index, points.length - 2);
+
+  return {
+    points: points.toSpliced(index, 1),
+    reversed: reversed.toSpliced(section, 1),
+    highlights: highlights.toSpliced(section, 1),
+  };
+};
+
+// Highlights the sections from one to another, in either order. No colour removes it.
+const highlightSections = (highlights, count, { from, to, colour }) =>
+  Array.from({ length: count }, (_, i) =>
+    (i >= Math.min(from, to) && i <= Math.max(from, to) ? colour : highlights[i]) ?? null);
 
 export {
   distance,
   getArrows,
   getBounds,
+  getDistanceTo,
   getNearestPoint,
   getNearestSection,
   getPointAt,
   getSections,
+  highlightSections,
   insertPoint,
   removePoint,
 };

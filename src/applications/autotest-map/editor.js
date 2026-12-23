@@ -1,5 +1,6 @@
 import { ActiveSelection, FabricObject } from 'fabric';
 
+import createHighlightTool from './highlightTool';
 import createHistory from './history';
 import { pageSize } from './renderMap';
 import createRouteTool from './routeTool';
@@ -30,12 +31,14 @@ export default function createEditor(canvas, onChange) {
   let reversed = false;
   // What the mouse is being used for, if not for selecting: { kind, stop }
   let tool = null;
+  let toolCompletedAt = -Infinity;
   let clipboard = null;
   let restoring = Promise.resolve();
 
   const notify = () => onChange({
     canRedo: history.canRedo(),
     canUndo: history.canUndo() || Boolean(tool),
+    hasRoute: canvas.getObjects().some(object => object instanceof Route),
     hasSelection: canvas.getActiveObjects().length > 0,
     isRouteSelected: canvas.getActiveObject() instanceof Route,
     reversed,
@@ -107,6 +110,7 @@ export default function createEditor(canvas, onChange) {
     // For a tool to call when it has done its job, instead of being stopped.
     completeTool() {
       tool = null;
+      toolCompletedAt = performance.now();
       commit();
     },
 
@@ -116,6 +120,12 @@ export default function createEditor(canvas, onChange) {
       } else {
         startRoute();
       }
+    },
+
+    // no colour removes highlights instead
+    startHighlight(colour) {
+      stopTool();
+      editor.startTool(createHighlightTool({ canvas, colour, onFinish: editor.completeTool }));
     },
 
     setReversed(value) {
@@ -211,7 +221,9 @@ export default function createEditor(canvas, onChange) {
     document.activeElement?.blur();
   });
   canvas.on('mouse:dblclick', ({ target, scenePoint }) => {
-    if (!tool && target instanceof Route) {
+    // the first click may have been the last one of a tool
+    const isFromTool = tool || performance.now() - toolCompletedAt < 500;
+    if (!isFromTool && target instanceof Route) {
       if (!target.removePointAt(scenePoint)) {
         target.switchDirectionAt(scenePoint);
       }

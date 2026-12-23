@@ -41,3 +41,12 @@ describe('getPrintHeading', () => {
     expect(api.getPrintHeading({ eventName, testNumber })).toBe(expected);
   });
 });
+
+test('highlights can be left off a map', () => {
+  const canvasData = { version: '7', objects: [{ type: 'Rect' }, { type: 'Route', highlights: [null, '#ffe600'] }] };
+
+  expect(api.hasHighlights(canvasData)).toBe(true);
+  expect(api.hasHighlights(api.withoutHighlights(canvasData))).toBe(false);
+  expect(api.withoutHighlights(canvasData).version).toBe('7');
+  expect(canvasData.objects[1].highlights).toEqual([null, '#ffe600']);
+});
