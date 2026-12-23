@@ -1,4 +1,4 @@
-import { fabric } from 'fabric';
+import { Group, Line, util } from 'fabric';
 
 const angle = (originX, originY, targetX, targetY) => {
   const dx = originX - targetX;
@@ -9,16 +9,18 @@ const angle = (originX, originY, targetX, targetY) => {
   if (theta < 0) theta += 360;      // [0, 360]; clockwise; 0° = east
 
   return theta;
-}
+};
 
 const registerPathEvents = (canvas, lineDirection) => {
-  canvas.on('before:path:created', opt => {
+  canvas.on('path:created', opt => {
     const path = opt.path;
+    canvas.remove(path);
+
     if (lineDirection.current === -1) {
       path.strokeDashArray = [5, 5];
     }
 
-    const pathInfo = fabric.util.getPathSegmentsInfo(path.path);
+    const pathInfo = util.getPathSegmentsInfo(path.path);
     path.segmentsInfo = pathInfo;
 
     // remove first element
@@ -50,51 +52,48 @@ const registerPathEvents = (canvas, lineDirection) => {
       arrowPoints.push({
         x: A1.x + travelDistance * Math.cos(theta),
         y: A1.y + travelDistance * Math.sin(theta),
-        angle: angle(A1.x, A1.y, A2.x, A2.y)
+        angle: angle(A1.x, A1.y, A2.x, A2.y),
       });
       trammel = pathInfo[i].length - travelDistance;
     }
 
-    const group = new fabric.Group();
-    group.addWithUpdate(path);
+    const arrowLines = [];
 
     arrowPoints.forEach(arrow => {
       const arrowTipEndA = {
         x: arrow.x + 10 * Math.cos((arrow.angle + 150) * (Math.PI / 180)),
-        y: arrow.y + 10 * Math.sin((arrow.angle + 150) * (Math.PI / 180))
+        y: arrow.y + 10 * Math.sin((arrow.angle + 150) * (Math.PI / 180)),
       };
 
       const arrowTipEndB = {
         x: arrow.x + 10 * Math.cos((arrow.angle - 150) * (Math.PI / 180)),
-        y: arrow.y + 10 * Math.sin((arrow.angle - 150) * (Math.PI / 180))
+        y: arrow.y + 10 * Math.sin((arrow.angle - 150) * (Math.PI / 180)),
       };
 
-      const lineA = new fabric.Line([arrow.x, arrow.y, arrowTipEndA.x, arrowTipEndA.y], {
+      const lineA = new Line([arrow.x, arrow.y, arrowTipEndA.x, arrowTipEndA.y], {
         fill: 'black',
         stroke: 'black',
         strokeWidth: 1,
         evented: false,
       });
 
-      const lineB = new fabric.Line([arrow.x, arrow.y, arrowTipEndB.x, arrowTipEndB.y], {
+      const lineB = new Line([arrow.x, arrow.y, arrowTipEndB.x, arrowTipEndB.y], {
         fill: 'black',
         stroke: 'black',
         strokeWidth: 1,
         evented: false,
       });
 
-      group.addWithUpdate(lineA);
-      group.addWithUpdate(lineB);
+      arrowLines.push(lineA, lineB);
     });
 
-    group.hasControls = false;
+    const group = new Group([path, ...arrowLines], {
+      hasControls: false,
+    });
 
-    canvas.add(group).renderAll();
+    canvas.add(group);
+    canvas.renderAll();
   });
-
-  canvas.on('path:created', opt => {
-    canvas.remove(opt.path);
-  })
 };
 
 export default registerPathEvents;

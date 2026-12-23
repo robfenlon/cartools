@@ -1,5 +1,5 @@
 import React, { Fragment } from 'react';
-import { fabric } from 'fabric';
+import { Circle, Pattern, Rect, util } from 'fabric';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -13,77 +13,96 @@ import {
 import fillImage from './fill.png?inline';
 
 export default function SceneryMenu({ changeLineMode, editor }) {
-  const onAddShape = (shape, cb) => {
-    fabric.util.loadImage(fillImage, function (img) {
-      const fillPattern = new fabric.Pattern({
-        source: img,
-        repeat: 'repeat'
-      });
+  const onAddShape = async (shape, cb) => {
+    typeof cb === 'function' && cb();
 
-      var sceneryObject, isDown, origX, origY;
-      typeof cb === 'function' && cb();
-      changeLineMode(false);
+    const canvas = editor?.canvas;
+    if (!canvas) {
+      return;
+    }
 
-      editor?.canvas.on('mouse:down', function (o) {
-        editor.canvas.selection = false;
-        isDown = true;
-        var pointer = editor?.canvas.getPointer(o.e);
-        origX = pointer.x;
-        origY = pointer.y;
-        
-        sceneryObject = shape === 'rect'
-          ? new fabric.Rect({
-            left: origX,
-            top: origY,
-            originX: 'left',
-            originY: 'top',
-            width: pointer.x - origX,
-            height: pointer.y - origY,
-            angle: 0,
-            fill: fillPattern,
-            stroke: '1px solid black',
-            transparentCorners: false
-          })
-          : new fabric.Circle({
-            left: origX,
-            top: origY,
-            originX: 'center',
-            originY: 'center',
-            radius: Math.hypot(pointer.x - origX, pointer.y - origY),
-            stroke: '1px solid black',
-            fill: fillPattern
-          });
-        editor?.canvas.add(sceneryObject);
-      });
+    const img = await util.loadImage(fillImage);
+    if (canvas.disposed) {
+      return;
+    }
 
-      editor?.canvas.on('mouse:move', function (o) {
-        if (!isDown) {
-          return;
+    const fillPattern = new Pattern({
+      source: img,
+      repeat: 'repeat',
+    });
+
+    let sceneryObject;
+    let isDown = false;
+    let origX;
+    let origY;
+
+    changeLineMode(false);
+
+    const offDown = canvas.on('mouse:down', o => {
+      canvas.selection = false;
+      isDown = true;
+      const pointer = o.scenePoint;
+      origX = pointer.x;
+      origY = pointer.y;
+
+      sceneryObject = shape === 'rect'
+        ? new Rect({
+          left: origX,
+          top: origY,
+          originX: 'left',
+          originY: 'top',
+          width: 0,
+          height: 0,
+          angle: 0,
+          fill: fillPattern,
+          stroke: 'black',
+          strokeWidth: 1,
+          transparentCorners: false,
+        })
+        : new Circle({
+          left: origX,
+          top: origY,
+          originX: 'center',
+          originY: 'center',
+          radius: 0,
+          stroke: 'black',
+          strokeWidth: 1,
+          fill: fillPattern,
+        });
+      canvas.add(sceneryObject);
+    });
+
+    const offMove = canvas.on('mouse:move', o => {
+      if (!isDown) {
+        return;
+      }
+
+      const pointer = o.scenePoint;
+
+      if (shape === 'rect') {
+        if (origX > pointer.x) {
+          sceneryObject.set({ left: Math.abs(pointer.x) });
         }
-
-        const pointer = editor?.canvas.getPointer(o.e);
-
-        if (shape === 'rect') {
-          if (origX > pointer.x) {
-            sceneryObject.set({ left: Math.abs(pointer.x) });
-          }
-          if (origY > pointer.y) {
-            sceneryObject.set({ top: Math.abs(pointer.y) });
-          }
-          sceneryObject.set({ width: Math.abs(origX - pointer.x) });
-          sceneryObject.set({ height: Math.abs(origY - pointer.y) });
-        } else {
-          sceneryObject.set({ left: origX });
-          sceneryObject.set({ top: origY });
-          sceneryObject.set({ radius: Math.hypot(pointer.x - origX, pointer.y - origY) });
+        if (origY > pointer.y) {
+          sceneryObject.set({ top: Math.abs(pointer.y) });
         }
+        sceneryObject.set({ width: Math.abs(origX - pointer.x) });
+        sceneryObject.set({ height: Math.abs(origY - pointer.y) });
+      } else {
+        sceneryObject.set({ left: origX });
+        sceneryObject.set({ top: origY });
+        sceneryObject.set({ radius: Math.hypot(pointer.x - origX, pointer.y - origY) });
+      }
 
-        editor?.canvas.renderAll();
-      });
+      canvas.renderAll();
+    });
 
-      editor?.canvas.on('mouse:up', function (o) {
-        editor?.canvas.off('mouse:down').off('mouse:move').off('mouse:up')
-        isDown = false;
+    const offUp = canvas.on('mouse:up', () => {
+      offDown();
+      offMove();
+      offUp();
+      isDown = false;
+      if (sceneryObject) {
         sceneryObject.setCoords();
         sceneryObject.setControlsVisibility({
           mt: false,
@@ -96,12 +115,12 @@ export default function SceneryMenu({ changeLineMode, editor }) {
           tr: false,
           mtr: shape === 'rect',
         });
-        editor.canvas.selection = true;
-      });
+      }
+      canvas.selection = true;
     });
-  }
+  };
 
-  const sceneryPopupState = usePopupState({ variant: 'popover', popupId: 'sceneryMenu' })
+  const sceneryPopupState = usePopupState({ variant: 'popover', popupId: 'sceneryMenu' });
 
   return (
     <Fragment>
@@ -114,5 +133,4 @@ export default function SceneryMenu({ changeLineMode, editor }) {
       </Menu>
     </Fragment>
   );
-
 }

@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react';
-import { fabric } from 'fabric';
+import { Canvas } from 'fabric';
 
 // onReady must be stable (e.g. from useCallback), as a new one recreates the canvas.
 export default function FabricCanvas({ onReady }) {
   const element = useRef(null);
 
   useEffect(() => {
-    const canvas = new fabric.Canvas(element.current);
+    const canvas = new Canvas(element.current);
     onReady(canvas);
 
     return () => {

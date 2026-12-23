@@ -1,43 +1,44 @@
-import { fabric } from 'fabric';
+import { Group } from 'fabric';
 
 import createGate from './gate.js';
 import createPylon from './pylon.js';
 import makeLine from './line.js';
 
-const createL = callback => {
-  createGate(80, top => createPylon(pylon => {
-    top.set({
-      left: 50, top: 50
-    });
+const createL = async () => {
+  const [top, pylon] = await Promise.all([createGate(80), createPylon()]);
 
-    pylon.set({ left: 50, top: 130 });
+  top.set({
+    left: 50,
+    top: 50,
+  });
 
-    const line = makeLine([
-      top.left + 7,
-      top.top + 7,
-      pylon.left + 7,
-      pylon.top + 7
-    ]);
+  pylon.set({ left: 50, top: 130 });
 
-    const group = new fabric.Group();
-    group.addWithUpdate(line);
-    group.addWithUpdate(pylon);
-    group.addWithUpdate(top);
+  const line = makeLine([
+    top.left + 7,
+    top.top + 7,
+    pylon.left + 7,
+    pylon.top + 7,
+  ]);
 
-    group.setControlsVisibility({
-      mt: false,
-      mb: false,
-      ml: false,
-      mr: false,
-      bl: false,
-      br: false,
-      tl: false,
-      tr: false,
-      mtr: true,
-    });
+  const group = new Group([line, pylon, top], {
+    originX: 'left',
+    originY: 'top',
+  });
 
-    callback(group);
-  }));
+  group.setControlsVisibility({
+    mt: false,
+    mb: false,
+    ml: false,
+    mr: false,
+    bl: false,
+    br: false,
+    tl: false,
+    tr: false,
+    mtr: true,
+  });
+
+  return group;
 };
 
 export default createL;

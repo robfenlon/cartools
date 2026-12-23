@@ -1,4 +1,4 @@
-import { fabric } from 'fabric';
+import { loadSVGFromString, util } from 'fabric';
 
 const pylonSvg_ = `<?xml version="1.0" encoding="iso-8859-1"?>
 <!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->
@@ -16,16 +16,15 @@ const pylonSvg_ = `<?xml version="1.0" encoding="iso-8859-1"?>
 </g>
 </svg>`;
 
-const createPylon = callback => {
-  fabric.loadSVGFromString(pylonSvg_, (objects, options) => {
-    const pylon = fabric.util.groupSVGElements(objects, options);
-    pylon.hasControls = false;
-    pylon.scale(0.02)
-      .set({ left: 50, top: 50 })
-      .setCoords();
+const createPylon = async () => {
+  const { objects, options } = await loadSVGFromString(pylonSvg_);
+  const pylon = util.groupSVGElements(objects.filter(Boolean), options);
+  pylon.hasControls = false;
+  pylon.scale(0.02);
+  pylon.set({ left: 50, top: 50, originX: 'left', originY: 'top' });
+  pylon.setCoords();
 
-    callback(pylon);
-  });
+  return pylon;
 };
 
 export default createPylon;
