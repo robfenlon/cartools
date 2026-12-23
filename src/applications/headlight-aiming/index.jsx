@@ -1,18 +1,13 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import GlobalStyles from '@mui/material/GlobalStyles';
-import { createTheme, ThemeProvider } from '@mui/material/styles';
+import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
 import { useState } from 'react';
 
 import * as api from './api';
-import './index.css';
+import PageHeader from '../../components/PageHeader';
 import headlightPattern from './headlight_pattern.png';
-
-// The fields and labels are placed by pixel over the picture, so this tool keeps
-// MUI's default look on a white page instead of using the app's theme.
-const plainTheme = createTheme();
 
 function HeadlightAiming() {
   const [distance, setDistance] = useState(0);
@@ -30,43 +25,42 @@ function HeadlightAiming() {
   }
 
   return (
-    <ThemeProvider theme={plainTheme}>
-      <GlobalStyles styles={{ 'html body': { backgroundColor: '#fff' } }} />
-      <Box sx={{ color: 'text.primary' }}>
-      <Typography variant="h4">Headlight Aiming</Typography>
-      <div style={{ position: 'absolute' }}>
-        <TextField
-          error={distance < 0}
-          label="Distance (mm)"
-          onChange={(e => setDistance(e.target.value))}
-          type="number"
-          value={distance}
-          sx={{ backgroundColor: "white", position: "absolute", left: "20px", top: "300px" }}
-        />
-        <TextField
-          error={height < 0}
-          label="Height (mm)"
-          onChange={(e => setHeight(e.target.value))}
-          type="number"
-          value={height}
-          sx={{ backgroundColor: "white", position: "absolute", left: "410px", top: "314px" }}
-        />
-        <TextField
-          error={lampsDistance < 0}
-          label="Distance between lamps (mm)"
-          onChange={(e => setLampsDistance(e.target.value))}
-          type="number"
-          value={lampsDistance}
-          sx={{ backgroundColor: "white", position: "absolute", left: "500px", top: "100px" }}
-        />
-        <img alt="" src={headlightPattern} />
-        <Typography align="center" variant="h6" sx={{color: "orange", position: "absolute", right: "680px", top: "210px"}}>{floorOffset}</Typography>
-        <Typography align="center" variant="h6" sx={{color: "blue", position: "absolute", right: "500px", top: "135px"}}>{leftOffset}</Typography>
-        <Typography align="center" variant="h6" sx={{color: "salmon", position: "absolute", left: "289px", top: "120px"}}>{rightOffset}</Typography>
-      </div>
-      </Box>
-    </ThemeProvider>
+    <>
+      <PageHeader title="Headlight Aiming" description="Measure the car to find where its beams should land on the wall." />
+      <Paper sx={{ width: 'fit-content', maxWidth: '100%', overflow: 'auto' }}>
+        {/* Everything is placed by pixel over the picture, so this must stay the picture's size. */}
+        <Box sx={{ position: 'relative', width: 'max-content' }}>
+          <Box component="img" alt="" src={headlightPattern} sx={{ display: 'block' }} />
+          <Measurement label="Distance (mm)" onChange={setDistance} position={{ left: 20, top: 300 }} value={distance} />
+          <Measurement label="Height (mm)" onChange={setHeight} position={{ left: 410, top: 314 }} value={height} />
+          <Measurement label="Distance between lamps (mm)" onChange={setLampsDistance} position={{ left: 500, top: 100 }} value={lampsDistance} />
+          <Result color="orange" position={{ right: 680, top: 210 }}>{floorOffset}</Result>
+          <Result color="blue" position={{ right: 500, top: 135 }}>{leftOffset}</Result>
+          <Result color="salmon" position={{ left: 289, top: 120 }}>{rightOffset}</Result>
+        </Box>
+      </Paper>
+    </>
   );
 }
+
+const Measurement = ({ label, onChange, position, value }) =>
+  <TextField
+    error={value < 0}
+    label={label}
+    onChange={e => onChange(e.target.value)}
+    sx={{ bgcolor: 'background.paper', position: 'absolute', width: 210, ...position }}
+    type="number"
+    value={value}
+  />;
+
+// The colours match the lines in the picture.
+const Result = ({ children, color, position }) =>
+  <Typography
+    component="div"
+    sx={{ color, lineHeight: '32px', position: 'absolute', whiteSpace: 'nowrap', ...position }}
+    variant="h6"
+  >
+    {children}
+  </Typography>;
 
 export default HeadlightAiming;
