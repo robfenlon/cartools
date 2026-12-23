@@ -1,5 +1,6 @@
 import React, { Fragment } from 'react';
 import { Circle, Pattern, Rect, util } from 'fabric';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -124,8 +125,8 @@ export default function SceneryMenu({ changeLineMode, editor }) {
 
   return (
     <Fragment>
-      <Button variant="contained" {...bindTrigger(sceneryPopupState)}>
-        Add Scenery {sceneryPopupState.isOpen ? '⮝' : '⮟'}
+      <Button variant="contained" endIcon={<ArrowDropDownIcon />} {...bindTrigger(sceneryPopupState)}>
+        Add Scenery
       </Button>
       <Menu {...bindMenu(sceneryPopupState)}>
         <MenuItem onClick={() => onAddShape('rect', sceneryPopupState.close)}>Rectangle</MenuItem>

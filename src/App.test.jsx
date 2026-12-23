@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import App from './App';
 import { applications } from './applications';
 
@@ -20,18 +20,21 @@ describe('App', () => {
     window.location.hash = '';
   });
 
-  test('renders the title and prompts for a tool', () => {
+  test('renders the title and the home page', () => {
     render(<App />);
 
-    expect(screen.getByText(/🚗 Car Tools 🚗/i)).toBeInTheDocument();
-    expect(screen.getByText(/Select a tool from the menu/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Car Tools' })).toHaveAttribute('href', '#/');
+    expect(screen.getByRole('heading', { name: 'Pick a tool' })).toBeInTheDocument();
   });
 
-  test('links to every application', () => {
+  test('links to every application from the menu and the home page', () => {
     render(<App />);
+    const menu = within(screen.getByRole('navigation'));
+    const page = within(screen.getByRole('main'));
 
     applications.forEach(({ id, name }) => {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', `#/${id}`);
+      expect(menu.getByRole('link', { name })).toHaveAttribute('href', `#/${id}`);
+      expect(page.getByRole('link', { name: new RegExp(name) })).toHaveAttribute('href', `#/${id}`);
     });
   });
 
@@ -58,6 +61,6 @@ describe('App', () => {
     expect(await screen.findByLabelText('Car Number')).toBeInTheDocument();
 
     goTo('#/nope');
-    expect(screen.getByText(/Select a tool from the menu/)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Pick a tool' })).toBeInTheDocument();
   });
 });

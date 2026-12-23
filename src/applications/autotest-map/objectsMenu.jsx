@@ -1,4 +1,5 @@
 import React, { Fragment } from 'react';
+import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
@@ -65,8 +66,8 @@ export default function ObjectsMenu({ changeLineMode, editor }) {
 
   return (
     <Fragment>
-      <Button variant="contained" {...bindTrigger(gatesPopupState)}>
-        Add Gate {gatesPopupState.isOpen ? '⮝' : '⮟'}
+      <Button variant="contained" endIcon={<ArrowDropDownIcon />} {...bindTrigger(gatesPopupState)}>
+        Add Gate
       </Button>
       <Menu {...bindMenu(gatesPopupState)}>
         <MenuItem onClick={() => onAddObject(() => CreateGate(80), gatesPopupState.close)}>Regular</MenuItem>

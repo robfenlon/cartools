@@ -25,11 +25,11 @@ const getCircumference = (tyre, unit) => {
   return (unit === 'imperial' ? mmToinch(circumferenceMm) : circumferenceMm).toFixed(2);
 };
 
-const getRotationsPerKm = tyre => {
-  const circumferenceMm = getCircumference(tyre);
-  const rotationsPerKm = 1000 / (circumferenceMm / 1000);
+// per mile for imperial, otherwise per km
+const getRotations = (tyre, unit) => {
+  const distanceMm = unit === 'imperial' ? 1609344 : 1000000;
 
-  return rotationsPerKm.toFixed(2);
-}
+  return (distanceMm / getCircumference(tyre)).toFixed(2);
+};
 
-export { getCircumference, getDiameter, getRadius, getRotationsPerKm, getSidewall };
+export { getCircumference, getDiameter, getRadius, getRotations, getSidewall };

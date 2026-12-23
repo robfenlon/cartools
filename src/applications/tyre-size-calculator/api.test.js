@@ -71,13 +71,17 @@ describe('tyre-size-calculator api tests', () => {
       );
   });
 
-  describe('getRotationsPerKm', () => {
+  describe('getRotations', () => {
     test.each([
-      ['Infinity', 0, 0, 0],
-      ['602.86', 100, 10, 20],
-      ['44.96', 1000, 100, 200]])(
-        "returns %p for tyre %p/%p R%p",
-        (expectedResult, width, profile, radius) => {
+      ['Infinity', 'metric', 0, 0, 0],
+      ['Infinity', 'imperial', 0, 0, 0],
+      ['602.86', 'metric', 100, 10, 20],
+      ['970.21', 'imperial', 100, 10, 20],
+      ['571.98', 'metric', 195, 45, 15],
+      ['920.52', 'imperial', 195, 45, 15],
+      ['44.96', 'metric', 1000, 100, 200]])(
+        "returns %p %p for tyre %p/%p R%p",
+        (expectedResult, unit, width, profile, radius) => {
           //act
           const tyre = {
             id: 0,
@@ -87,7 +91,7 @@ describe('tyre-size-calculator api tests', () => {
           }
 
           // assert
-          expect(api.getRotationsPerKm(tyre)).toBe(expectedResult);
+          expect(api.getRotations(tyre, unit)).toBe(expectedResult);
         }
       );
   });
