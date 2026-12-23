@@ -3,10 +3,13 @@ import App from './App';
 import { applications } from './applications';
 
 // The canvas needs a real browser, so only check that the mapper is mounted.
-jest.mock('fabricjs-react', () => ({
+vi.mock('fabricjs-react', () => ({
   FabricJSCanvas: () => <div data-testid="canvas" />,
   useFabricJSEditor: () => ({ editor: undefined, onReady: () => { } }),
 }));
+
+// Compile every tool up front, so lazy loading can't outlast a findBy timeout.
+import.meta.glob('./applications/*/index.jsx', { eager: true });
 
 const goTo = hash => act(() => {
   window.location.hash = hash;

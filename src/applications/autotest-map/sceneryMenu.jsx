@@ -9,7 +9,8 @@ import {
   bindMenu,
 } from 'material-ui-popup-state/hooks';
 
-import fillImage from './fill.png';
+// inlined, so saved maps don't link back to the server that made them
+import fillImage from './fill.png?inline';
 
 export default function SceneryMenu({ changeLineMode, editor }) {
   const onAddShape = (shape, cb) => {
