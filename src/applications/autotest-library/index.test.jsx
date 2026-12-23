@@ -128,3 +128,43 @@ test('shows the list for an unknown event', async () => {
 
   expect(screen.getByRole('heading', { name: 'Autotest Library' })).toBeInTheDocument();
 });
+
+describe('on a phone', () => {
+  beforeEach(() => {
+    window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
+  });
+
+  afterEach(() => {
+    delete window.matchMedia;
+  });
+
+  test('a test has everything it has on a computer', async () => {
+    await open('autotest-library/winter-autotest/test-1');
+
+    expect(screen.getByRole('heading', { name: 'Test 1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Winter Autotest' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Test 1' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Test 2' }))
+      .toHaveAttribute('href', '#/autotest-library/winter-autotest/test-2');
+    expect(screen.getByRole('button', { name: 'Print' })).toBeEnabled();
+  });
+
+  test('a copy can be edited from the menu', async () => {
+    await open('autotest-library/winter-autotest/test-1');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'More actions' })));
+
+    expect(screen.getByRole('menuitem', { name: 'Edit a copy' })).toHaveAttribute('href', '#/autotest-map');
+  });
+
+  test('highlighting can be switched on', async () => {
+    await open('autotest-library/winter-autotest/test-1');
+    const button = screen.getByRole('button', { name: 'Highlighting' });
+
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    await act(async () => fireEvent.click(button));
+
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(drawnHighlights()).toBe('#ffe600');
+  });
+});
