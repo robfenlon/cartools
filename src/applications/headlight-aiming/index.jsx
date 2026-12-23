@@ -1,10 +1,8 @@
 import * as React from 'react';
 import Typography from '@mui/material/Typography';
 import TextField from '@mui/material/TextField';
-import MinorCrashIcon from '@mui/icons-material/MinorCrash';
 import { useState } from 'react';
 
-import { ToolListItem } from '../../App';
 import * as api from './api';
 import './index.css';
 import headlightPattern from './headlight_pattern.png';
@@ -61,15 +59,4 @@ function HeadlightAiming() {
   );
 }
 
-function HeadlightAimingListItem({ onClick, selected }) {
-  return (
-    <ToolListItem
-      onClick={() => onClick(2)}
-      selected={selected === 2}
-      text='Headlight Aiming'>
-      <MinorCrashIcon />
-    </ToolListItem>)
-}
-
-export { HeadlightAimingListItem };
 export default HeadlightAiming;

@@ -2,14 +2,12 @@ import * as React from 'react';
 import Checkbox from '@mui/material/Checkbox';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import TextField from '@mui/material/TextField';
-import TimerIcon from '@mui/icons-material/Timer';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { useState } from 'react';
 
 import * as api from './api';
-import { ToolListItem } from '../../App';
 
 function TimeJogger() {
   const [carNumber, setCarNumber] = useState(25);
@@ -79,15 +77,4 @@ function TimeJogger() {
   );
 }
 
-function TimeJoggerListItem({ onClick, selected }) {
-  return (
-    <ToolListItem
-      onClick={() => onClick(1)}
-      selected={selected === 1}
-      text='Time Card Jogging'>
-      <TimerIcon />
-    </ToolListItem>)
-}
-
-export { TimeJoggerListItem };
 export default TimeJogger;

@@ -1,0 +1,34 @@
+import { lazy } from 'react';
+import MapIcon from '@mui/icons-material/Map';
+import MinorCrashIcon from '@mui/icons-material/MinorCrash';
+import MotionPhotosOffIcon from '@mui/icons-material/MotionPhotosOff';
+import TimerIcon from '@mui/icons-material/Timer';
+
+// To add a tool, create its folder and add an entry here.
+// The id is used in the URL (/#/id), so changing it breaks existing links.
+export const applications = [
+  {
+    id: 'time-jogger',
+    name: 'Time Card Jogging',
+    Icon: TimerIcon,
+    Component: lazy(() => import('./time-jogger')),
+  },
+  {
+    id: 'headlight-aiming',
+    name: 'Headlight Aiming',
+    Icon: MinorCrashIcon,
+    Component: lazy(() => import('./headlight-aiming')),
+  },
+  {
+    id: 'tyre-size-calculator',
+    name: 'Tyre Size Calculator',
+    Icon: MotionPhotosOffIcon,
+    Component: lazy(() => import('./tyre-size-calculator')),
+  },
+  {
+    id: 'autotest-map',
+    name: 'Autotest Mapper',
+    Icon: MapIcon,
+    Component: lazy(() => import('./autotest-map')),
+  },
+];

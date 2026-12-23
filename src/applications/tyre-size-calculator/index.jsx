@@ -3,7 +3,6 @@ import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import FormLabel from '@mui/material/FormLabel';
-import MotionPhotosOffIcon from '@mui/icons-material/MotionPhotosOff';
 import Radio from '@mui/material/Radio';
 import RadioGroup from '@mui/material/RadioGroup';
 import RemoveCircleOutlineIcon from '@mui/icons-material/RemoveCircleOutline';
@@ -12,7 +11,6 @@ import { useState } from 'react';
 import { IconButton, TextField } from '@mui/material';
 import { v1 } from 'uuid';
 
-import { ToolListItem } from '../../App';
 import * as api from './api';
 import './index.css';
 
@@ -66,11 +64,11 @@ function TyreSize() {
           <FormControlLabel value="imperial" control={<Radio />} label="Imperial" />
         </RadioGroup>
       </FormControl>
-      <table class="tyres">
+      <table className="tyres">
         <thead>
           <tr>
             <th colSpan="5"></th>
-            <th class="spacer"></th>
+            <th className="spacer"></th>
             <th>Sidewall</th>
             <th>Radius</th>
             <th>Diameter</th>
@@ -83,8 +81,8 @@ function TyreSize() {
             const { id, profile, radius, width } = tyre;
 
             return (
-              <tr key={`row-${id}`} dataRowIndex={id}>
-                <td style={{ paddingRight: '20px;' }}>
+              <tr key={`row-${id}`} data-row-index={id}>
+                <td style={{ paddingRight: '20px' }}>
                   <IconButton onClick={() => removeRow(id)}>
                     <RemoveCircleOutlineIcon />
                   </IconButton>
@@ -134,15 +132,4 @@ function TyreSize() {
   );
 }
 
-function TyreSizeListItem({ onClick, selected }) {
-  return (
-    <ToolListItem
-      onClick={() => onClick(3)}
-      selected={selected === 3}
-      text='Tyre Size Calculator'>
-      <MotionPhotosOffIcon />
-    </ToolListItem>)
-}
-
-export { TyreSizeListItem };
 export default TyreSize;

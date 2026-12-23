@@ -2,9 +2,7 @@ import React, { useReducer, useRef, useState } from 'react';
 
 import { FabricJSCanvas, useFabricJSEditor } from 'fabricjs-react';
 import Button from '@mui/material/Button';
-import MapIcon from '@mui/icons-material/Map';
 
-import { ToolListItem } from '../../App';
 import ObjectsMenu from './objectsMenu';
 import SceneryMenu from './sceneryMenu';
 import registerPathEvents from './shapes/path.js';
@@ -101,15 +99,4 @@ function AutotestMapper() {
   );
 }
 
-function AutotestMapperListItem({ onClick, selected }) {
-  return (
-    <ToolListItem
-      onClick={() => onClick(4)}
-      selected={selected === 4}
-      text='Autotest Mapper'>
-      <MapIcon />
-    </ToolListItem>)
-}
-
-export { AutotestMapperListItem };
 export default AutotestMapper;

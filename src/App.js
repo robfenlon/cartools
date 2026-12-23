@@ -1,6 +1,7 @@
 import * as React from 'react';
 import AppBar from '@mui/material/AppBar';
 import Box from '@mui/material/Box';
+import CircularProgress from '@mui/material/CircularProgress';
 import CssBaseline from '@mui/material/CssBaseline';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
@@ -13,16 +14,14 @@ import ListItemText from '@mui/material/ListItemText';
 import MenuIcon from '@mui/icons-material/Menu';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { useState } from 'react';
 
 import './App.css';
-import HeadlightAiming, { HeadlightAimingListItem } from './applications/headlight-aiming';
-import TimeJogger, { TimeJoggerListItem } from './applications/time-jogger';
-import TyreSize, { TyreSizeListItem } from './applications/tyre-size-calculator';
-import AutotestMapper, { AutotestMapperListItem } from './applications/autotest-map';
+import { applications } from './applications';
+import useHashRoute from './useHashRoute';
 
 function App() {
-  const [selectedApplication, changeSelectedApplication] = useState(0);
+  const selectedId = useHashRoute();
+  const selectedApplication = applications.find(({ id }) => id === selectedId);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [isClosing, setIsClosing] = React.useState(false);
 
@@ -42,38 +41,21 @@ function App() {
   };
   const drawerWidth = 240;
 
-  const applicationToShow = () => {
-    switch (selectedApplication) {
-      case 1: return <TimeJogger />
-      case 2: return <HeadlightAiming />
-      case 3: return <TyreSize />
-      case 4: return <AutotestMapper />
-      default: return <Typography>👈 Select a tool from the menu.</Typography>
-    }
-  }
-
-  var onListItemClick = id => {
-    changeSelectedApplication(id);
-    handleDrawerClose();
-  }
-
-  var drawerComponents =
+  const drawerComponents =
     <>
       <Toolbar />
       <Divider />
       <List>
-        <TimeJoggerListItem
-          onClick={onListItemClick}
-          selected={selectedApplication} />
-        <HeadlightAimingListItem
-          onClick={onListItemClick}
-          selected={selectedApplication} />
-        <TyreSizeListItem
-          onClick={onListItemClick}
-          selected={selectedApplication} />
-        <AutotestMapperListItem
-          onClick={onListItemClick}
-          selected={selectedApplication} />
+        {applications.map(({ id, name, Icon }) => (
+          <ToolListItem
+            key={id}
+            href={`#/${id}`}
+            onClick={handleDrawerClose}
+            selected={id === selectedId}
+            text={name}>
+            <Icon />
+          </ToolListItem>
+        ))}
       </List>
     </>;
 
@@ -141,15 +123,19 @@ function App() {
         sx={{ flexGrow: 1, bgcolor: 'background.default', p: 3 }}
       >
         <Toolbar />
-        {applicationToShow()}
+        <React.Suspense fallback={<CircularProgress />}>
+          {selectedApplication
+            ? <selectedApplication.Component />
+            : <Typography>👈 Select a tool from the menu.</Typography>}
+        </React.Suspense>
       </Box>
     </Box>
   );
 }
 
-export const ToolListItem = ({ onClick, selected, text, children }) =>
-  <ListItem key={text} disablePadding>
-    <ListItemButton onClick={onClick} selected={selected}>
+const ToolListItem = ({ href, onClick, selected, text, children }) =>
+  <ListItem disablePadding>
+    <ListItemButton component="a" href={href} onClick={onClick} selected={selected}>
       <ListItemIcon>
         {children}
       </ListItemIcon>
