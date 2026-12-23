@@ -11,55 +11,57 @@ import {
 
 import CreatePylon from './shapes/pylon.js';
 import CreateGate from './shapes/gate.js';
-import CreateTimeGates from './shapes/timegates.js';
+import { createFinish, createStart } from './shapes/timegates.js';
 import CreateGarage from './shapes/garage.js';
 import CreateL from './shapes/l.js';
 import CreateTripleLine from './shapes/triple_line.js';
 import CreateCross from './shapes/cross.js';
 
-export default function ObjectsMenu({ changeLineMode, editor }) {
-  const objectPlaceEvent = (canvas, object) => {
-    changeLineMode(false);
-
-    const offMove = canvas.on('mouse:move', mouseEvent => {
-      object.set({
-        left: mouseEvent.scenePoint.x,
-        top: mouseEvent.scenePoint.y,
-      });
-      canvas.renderAll();
-    });
-
-    const offUp = canvas.on('mouse:up', mouseEvent => {
-      object.set({
-        left: mouseEvent.scenePoint.x,
-        top: mouseEvent.scenePoint.y,
-      });
+export default function ObjectsMenu({ editor }) {
+  // The object follows the mouse until the next click.
+  const placeObject = object => {
+    const { canvas } = editor;
+    const moveTo = ({ scenePoint }) => {
+      object.set({ left: scenePoint.x, top: scenePoint.y });
       object.setCoords();
       canvas.renderAll();
-
+    };
+    const removeListeners = () => {
       offMove();
       offUp();
+    };
+
+    const offMove = canvas.on('mouse:move', moveTo);
+    const offUp = canvas.on('mouse:up', mouseEvent => {
+      moveTo(mouseEvent);
+      removeListeners();
+      editor.completeTool();
     });
+
+    editor.startTool({
+      kind: 'place',
+      stop() {
+        removeListeners();
+        canvas.discardActiveObject();
+        canvas.remove(object);
+      },
+    });
+    canvas.add(object);
+    canvas.setActiveObject(object);
+    canvas.renderAll();
   };
 
   const onAddObject = async (fn, cb) => {
     typeof cb === 'function' && cb();
 
-    const canvas = editor?.canvas;
-    if (!canvas) {
+    if (!editor) {
       return;
     }
 
-    const ob = await fn();
-    if (canvas.disposed) {
-      return;
+    const object = await fn();
+    if (!editor.canvas.disposed) {
+      placeObject(object);
     }
-
-    canvas.setActiveObject(ob);
-    canvas.add(ob);
-    canvas.renderAll();
-
-    objectPlaceEvent(canvas, ob);
   };
 
   const gatesPopupState = usePopupState({ variant: 'popover', popupId: 'gatesMenu' });
@@ -76,7 +78,8 @@ export default function ObjectsMenu({ changeLineMode, editor }) {
         <MenuItem onClick={() => onAddObject(CreateTripleLine, gatesPopupState.close)}>Triple Line</MenuItem>
         <MenuItem onClick={() => onAddObject(CreateCross, gatesPopupState.close)}>Cross</MenuItem>
         <MenuItem onClick={() => onAddObject(CreateGarage, gatesPopupState.close)}>Garage</MenuItem>
-        <MenuItem onClick={() => onAddObject(CreateTimeGates, gatesPopupState.close)}>Start/Finish</MenuItem>
+        <MenuItem onClick={() => onAddObject(createStart, gatesPopupState.close)}>Start</MenuItem>
+        <MenuItem onClick={() => onAddObject(createFinish, gatesPopupState.close)}>Finish</MenuItem>
       </Menu>
       <Button variant="contained" onClick={() => onAddObject(CreatePylon)}>Add Pylon</Button>
     </Fragment>

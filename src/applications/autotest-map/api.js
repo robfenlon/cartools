@@ -15,4 +15,6 @@ const fromSavedMap = ({ eventName, testNumber, ...canvasData }) => ({
 const getPrintHeading = ({ eventName, testNumber }) =>
   [eventName.trim(), testNumber === '' ? '' : `Test ${testNumber}`].filter(Boolean).join(' - ');
 
-export { fromSavedMap, getPrintHeading, toSavedMap };
+const getFileName = testNumber => (testNumber === '' ? 'test.json' : `test-${testNumber}.json`);
+
+export { fromSavedMap, getFileName, getPrintHeading, toSavedMap };

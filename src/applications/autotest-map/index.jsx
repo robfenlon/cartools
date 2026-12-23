@@ -1,75 +1,112 @@
-import React, { useCallback, useMemo, useReducer, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { PencilBrush } from 'fabric';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import DeleteIcon from '@mui/icons-material/DeleteOutlined';
 import FolderOpenIcon from '@mui/icons-material/FolderOpenOutlined';
-import GestureIcon from '@mui/icons-material/Gesture';
+import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
 import PrintIcon from '@mui/icons-material/PrintOutlined';
+import RedoIcon from '@mui/icons-material/Redo';
+import RouteIcon from '@mui/icons-material/RouteOutlined';
 import SaveIcon from '@mui/icons-material/SaveOutlined';
 import TextField from '@mui/material/TextField';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import UndoIcon from '@mui/icons-material/Undo';
 
 import * as api from './api';
+import createEditor from './editor';
 import FabricCanvas from './fabricCanvas';
+import { handleKeyDown, handleKeyUp } from './keyboard';
 import ObjectsMenu from './objectsMenu';
+import printMap from './printMap';
 import SceneryMenu from './sceneryMenu';
-import registerPathEvents from './shapes/path.js';
+import { clearCopy, getMapsToOpen, keepDraft } from './session';
 import PageHeader from '../../components/PageHeader';
 
-// The system crosshair can be white, which is invisible on the canvas.
-// Black with a white edge, so it also shows up over black lines.
-const crosshairSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="25" height="25">
-  <path d="M12.5 0V25M0 12.5H25" stroke="white" stroke-width="3"/>
-  <path d="M12.5 0V25M0 12.5H25" stroke="black"/>
-</svg>`;
-const crosshairCursor = `url("data:image/svg+xml,${encodeURIComponent(crosshairSvg)}") 12 12, crosshair`;
+const getHint = ({ isRouteSelected, tool }) => {
+  switch (tool) {
+    case 'route':
+      return 'Click to add points. Double-click or press Enter to finish. Press R to switch between forward and reverse.';
+    case 'place':
+      return 'Click on the map to place it, or press Esc to cancel.';
+    case 'scenery':
+      return 'Drag on the map to draw it, or press Esc to cancel.';
+    default:
+      return isRouteSelected
+        ? 'Drag a dot to reshape, or a hollow dot to add a point. Click + to draw more. Double-click a dot to remove it, or the line to reverse that section.'
+        : 'Drag things to move them. Use the arrow keys to nudge, and Ctrl+C and Ctrl+V to copy.';
+  }
+};
 
 function AutotestMapper() {
-  const [lineMode, setLineModeState] = useState(false);
-  const lineDirection = useRef(1);
-  const [, forceUpdate] = useReducer(x => x + 1, 0);
-  const [canvas, setCanvas] = useState(null);
-  const editor = useMemo(() => canvas ? { canvas } : undefined, [canvas]);
+  const [editor, setEditor] = useState(null);
+  const [editorState, setEditorState] = useState({ reversed: false });
   const inputFile = useRef(null);
   const [eventName, setEventName] = useState('');
   const [testNumber, setTestNumber] = useState('');
-
-  const changeLineMode = useCallback(enabled => {
-    if (canvas) {
-      canvas.isDrawingMode = enabled;
-    }
-    setLineModeState(enabled);
-  }, [canvas]);
+  const [isReady, setIsReady] = useState(false);
+  const isDrawing = editorState.tool === 'route';
 
   const readyUp = useCallback(canvas => {
-    setCanvas(canvas);
-    canvas.setDimensions({ width: 800, height: 750 });
-
-    const brush = new PencilBrush(canvas);
-    brush.decimate = 5;
-    canvas.freeDrawingBrush = brush;
-    canvas.freeDrawingCursor = crosshairCursor;
-
-    registerPathEvents(canvas, lineDirection);
+    setEditor(createEditor(canvas, setEditorState));
   }, []);
 
-  const deleteActiveObject = () => {
-    if (!editor?.canvas) {
+  useEffect(() => {
+    if (!editor) {
+      return undefined;
+    }
+    const onKeyDown = event => handleKeyDown(editor, editorState, event);
+    const onKeyUp = event => handleKeyUp(editor, editorState, event);
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+    };
+  }, [editor, editorState]);
+
+  // shows the text of a saved file
+  const openMap = useCallback(async text => {
+    const saved = api.fromSavedMap(JSON.parse(text));
+    await editor.load(saved.canvasData);
+    setEventName(saved.eventName);
+    setTestNumber(saved.testNumber);
+  }, [editor]);
+
+  // Pick up where we left off, and open any map sent from the library.
+  useEffect(() => {
+    if (!editor) {
       return;
     }
-    editor.canvas.getActiveObjects().forEach(object => editor.canvas.remove(object));
-    editor.canvas.discardActiveObject();
-    editor.canvas.requestRenderAll();
-  };
+    const openMaps = async () => {
+      for (const text of getMapsToOpen()) {
+        await openMap(text);
+      }
+      clearCopy();
+      setIsReady(true);
+    };
+    openMaps();
+  }, [editor, openMap]);
+
+  useEffect(() => {
+    if (isReady) {
+      keepDraft(JSON.stringify(
+        api.toSavedMap(JSON.parse(editor.getSnapshot()), { eventName, testNumber })
+      ));
+    }
+  }, [editor, editorState, eventName, isReady, testNumber]);
 
   const saveCanvas = () => {
-    if (!editor?.canvas) {
+    if (!editor) {
       return;
     }
+    // so that a half-placed object isn't saved
+    editor.stopTool();
     const serialized = JSON.stringify(
       api.toSavedMap(editor.canvas.toObject(), { eventName, testNumber })
     );
@@ -82,7 +119,7 @@ function AutotestMapper() {
     link.href = url;
     link.setAttribute(
       'download',
-      'test.json',
+      api.getFileName(testNumber),
     );
 
     // Append to html link element page
@@ -97,60 +134,26 @@ function AutotestMapper() {
 
   const handleFileChange = event => {
     const file = event.target.files?.[0];
-    if (!file || !editor?.canvas) {
+    if (!file || !editor) {
       return;
     }
-    const targetCanvas = editor.canvas;
     const reader = new FileReader();
-    reader.onload = async loadEvent => {
-      const saved = api.fromSavedMap(JSON.parse(loadEvent.target.result));
-      await targetCanvas.loadFromJSON(saved.canvasData);
-      if (!targetCanvas.disposed) {
-        targetCanvas.renderAll();
-        setEventName(saved.eventName);
-        setTestNumber(saved.testNumber);
-      }
-    };
+    reader.onload = loadEvent => openMap(loadEvent.target.result);
     reader.readAsText(file);
     event.target.value = '';
   };
 
   const printCanvas = () => {
-    if (!editor?.canvas) {
+    if (!editor) {
       return;
     }
-    const printWin = window.open('', '', 'width=1024,height=768');
-    const doc = printWin.document;
-    const heading = api.getPrintHeading({ eventName, testNumber });
-    doc.title = heading || 'Autotest map';
-
-    // With no page margin, the browser has nowhere to print its own header
-    // and footer (date, address, page number), so pad the body instead.
-    const pageStyle = doc.createElement('style');
-    pageStyle.textContent = '@page { margin: 0; } body { margin: 0; padding: 10mm; }';
-    doc.head.append(pageStyle);
-
-    if (heading) {
-      const title = doc.createElement('h1');
-      title.textContent = heading;
-      title.style.cssText = 'font: bold 24px sans-serif; margin: 0 0 12px; overflow-wrap: anywhere;';
-      doc.body.append(title);
-    }
-
-    const image = doc.createElement('img');
-    // leave room for the heading, so both fit on one page
-    image.style.cssText = 'display: block; max-width: 100%; max-height: 80vh;';
-    image.onload = () => {
-      printWin.print();
-      printWin.close();
-    };
-    image.src = editor.canvas.toDataURL();
-    doc.body.append(image);
+    editor.stopTool();
+    printMap(editor.canvas.toDataURL({ multiplier: 2 }), api.getPrintHeading({ eventName, testNumber }));
   };
 
   return (
     <>
-      <PageHeader title="Autotest Mapper" description="Add gates and pylons, then draw the route in line mode." />
+      <PageHeader title="Autotest Mapper" description="Add gates and pylons, then draw the route through them." />
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, mb: 2 }}>
         <TextField
           label="Event Name"
@@ -170,45 +173,73 @@ function AutotestMapper() {
           value={testNumber}
         />
       </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1.5, mb: 2 }}>
-        <ToolGroup>
-          <SceneryMenu changeLineMode={changeLineMode} editor={editor} />
-          <ObjectsMenu changeLineMode={changeLineMode} editor={editor} />
-        </ToolGroup>
-        <ToolGroup>
-          <Button
-            aria-pressed={lineMode}
-            onClick={() => changeLineMode(!lineMode)}
-            startIcon={<GestureIcon />}
-            sx={lineMode ? undefined : { bgcolor: 'background.paper' }}
-            variant={lineMode ? 'contained' : 'outlined'}
-          >
-            Line Mode
-          </Button>
-          <ToggleButtonGroup
-            aria-label="Line direction"
-            color="primary"
-            exclusive
-            onChange={(event, direction) => {
-              if (direction) {
-                lineDirection.current = direction;
-                forceUpdate();
-              }
-            }}
-            size="small"
-            sx={{ bgcolor: 'background.paper', '& .MuiToggleButton-root': { py: 0.5, px: 1.5 } }}
-            value={lineDirection.current}
-          >
-            <ToggleButton value={1}>Forward</ToggleButton>
-            <ToggleButton value={-1}>Reverse</ToggleButton>
-          </ToggleButtonGroup>
-        </ToolGroup>
-        <ToolGroup>
-          <Button color="error" onClick={deleteActiveObject} startIcon={<DeleteIcon />}>Delete</Button>
-          <Button onClick={saveCanvas} startIcon={<SaveIcon />}>Save</Button>
-          <Button onClick={() => inputFile.current.click()} startIcon={<FolderOpenIcon />}>Load</Button>
-          <Button onClick={printCanvas} startIcon={<PrintIcon />}>Print</Button>
-        </ToolGroup>
+      <Box
+        sx={{
+          bgcolor: 'background.default',
+          pb: 1.5,
+          // keep the tools in reach, as the page is taller than most screens
+          position: { md: 'sticky' },
+          pt: 1,
+          top: 0,
+          zIndex: 2,
+        }}
+      >
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 3, rowGap: 1.5 }}>
+          <ToolGroup>
+            <SceneryMenu editor={editor} />
+            <ObjectsMenu editor={editor} />
+          </ToolGroup>
+          <ToolGroup>
+            <Button
+              aria-pressed={isDrawing}
+              onClick={() => editor?.toggleRoute()}
+              startIcon={<RouteIcon />}
+              sx={isDrawing ? undefined : { bgcolor: 'background.paper' }}
+              variant={isDrawing ? 'contained' : 'outlined'}
+            >
+              {isDrawing ? 'Finish Route' : 'Draw Route'}
+            </Button>
+            <ToggleButtonGroup
+              aria-label="Route direction"
+              color="primary"
+              exclusive
+              onChange={(event, reversed) => {
+                if (reversed !== null) {
+                  editor?.setReversed(reversed);
+                }
+              }}
+              size="small"
+              sx={{ bgcolor: 'background.paper', '& .MuiToggleButton-root': { py: 0.5, px: 1.5 } }}
+              value={editorState.reversed}
+            >
+              <ToggleButton value={false}>Forward</ToggleButton>
+              <ToggleButton value={true}>Reverse</ToggleButton>
+            </ToggleButtonGroup>
+          </ToolGroup>
+          <ToolGroup>
+            <ToolIcon disabled={!editorState.canUndo} label="Undo" onClick={() => editor.undo()} shortcut="Ctrl+Z">
+              <UndoIcon />
+            </ToolIcon>
+            <ToolIcon disabled={!editorState.canRedo} label="Redo" onClick={() => editor.redo()} shortcut="Ctrl+Y">
+              <RedoIcon />
+            </ToolIcon>
+            <Button
+              color="error"
+              disabled={!editorState.hasSelection}
+              onClick={() => editor.deleteSelection()}
+              startIcon={<DeleteIcon />}
+            >
+              Delete
+            </Button>
+            <Button onClick={saveCanvas} startIcon={<SaveIcon />}>Save</Button>
+            <Button onClick={() => inputFile.current.click()} startIcon={<FolderOpenIcon />}>Load</Button>
+            <Button onClick={printCanvas} startIcon={<PrintIcon />}>Print</Button>
+          </ToolGroup>
+        </Box>
+        {/* room for the longest hint, so the map doesn't jump when it changes */}
+        <Typography variant="body2" sx={{ color: 'text.secondary', minHeight: { xs: '5.72em', md: '2.86em' }, mt: 1 }}>
+          {getHint(editorState)}
+        </Typography>
       </Box>
       <Paper sx={{ width: 'fit-content', maxWidth: '100%', overflow: 'auto' }}>
         <FabricCanvas onReady={readyUp} />
@@ -221,5 +252,15 @@ function AutotestMapper() {
 
 const ToolGroup = ({ children }) =>
   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>{children}</Box>;
+
+const ToolIcon = ({ children, disabled, label, onClick, shortcut }) =>
+  <Tooltip title={`${label} (${shortcut})`}>
+    {/* a disabled button can't trigger the tooltip itself */}
+    <span>
+      <IconButton aria-label={label} color="primary" disabled={disabled} onClick={onClick} size="small">
+        {children}
+      </IconButton>
+    </span>
+  </Tooltip>;
 
 export default AutotestMapper;

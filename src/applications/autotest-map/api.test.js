@@ -26,6 +26,11 @@ describe('saved maps', () => {
   });
 });
 
+test('getFileName includes the test number, if there is one', () => {
+  expect(api.getFileName('3')).toBe('test-3.json');
+  expect(api.getFileName('')).toBe('test.json');
+});
+
 describe('getPrintHeading', () => {
   test.each([
     ['Winter Autotest', '3', 'Winter Autotest - Test 3'],

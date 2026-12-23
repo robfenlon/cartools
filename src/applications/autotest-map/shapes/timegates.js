@@ -1,24 +1,25 @@
-import { Group } from 'fabric';
+import { FabricText, Group } from 'fabric';
 
 import createGate from './gate.js';
 
-const createTimegates = async () => {
-  const [startA, startB, finish] = await Promise.all([
-    createGate(80),
-    createGate(80),
-    createGate(80),
-  ]);
+const lineSpacing = 20;
 
-  startB.set({
-    left: startA.left,
-    top: startA.top + 20,
-  });
-  finish.set({
-    left: startA.left + 130,
-    top: startA.top + 10,
+// Parallel lines between pylons, with a label underneath.
+const createTimegate = async (lines, label) => {
+  const gates = await Promise.all(Array.from({ length: lines }, () => createGate(80)));
+  const [first] = gates;
+  gates.forEach((gate, i) => gate.set({ top: first.top + i * lineSpacing }));
+
+  const text = new FabricText(label, {
+    left: first.left + first.width / 2,
+    top: first.top + lines * lineSpacing,
+    originX: 'center',
+    originY: 'top',
+    fontFamily: 'Arial, sans-serif',
+    fontSize: 20,
   });
 
-  const group = new Group([startA, startB, finish], {
+  const group = new Group([...gates, text], {
     originX: 'left',
     originY: 'top',
   });
@@ -38,4 +39,5 @@ const createTimegates = async () => {
   return group;
 };
 
-export default createTimegates;
+export const createStart = () => createTimegate(2, 'S');
+export const createFinish = () => createTimegate(1, 'F');

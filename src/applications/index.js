@@ -1,5 +1,6 @@
 import { lazy } from 'react';
 import MapIcon from '@mui/icons-material/Map';
+import MenuBookIcon from '@mui/icons-material/MenuBook';
 import MinorCrashIcon from '@mui/icons-material/MinorCrash';
 import MotionPhotosOffIcon from '@mui/icons-material/MotionPhotosOff';
 import TimerIcon from '@mui/icons-material/Timer';
@@ -34,5 +35,12 @@ export const applications = [
     description: 'Draw a course with gates, pylons and driving lines.',
     Icon: MapIcon,
     Component: lazy(() => import('./autotest-map')),
+  },
+  {
+    id: 'autotest-library',
+    name: 'Autotest Library',
+    description: 'Browse test diagrams from previous events.',
+    Icon: MenuBookIcon,
+    Component: lazy(() => import('./autotest-library')),
   },
 ];

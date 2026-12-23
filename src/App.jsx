@@ -32,7 +32,8 @@ const drawerPaperStyles = {
 };
 
 function App() {
-  const selectedId = useHashRoute();
+  // anything after the id is up to the tool
+  const [selectedId] = useHashRoute().split('/');
   const selectedApplication = applications.find(({ id }) => id === selectedId);
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [isClosing, setIsClosing] = React.useState(false);

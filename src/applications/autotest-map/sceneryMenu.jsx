@@ -13,7 +13,7 @@ import {
 // inlined, so saved maps don't link back to the server that made them
 import fillImage from './fill.png?inline';
 
-export default function SceneryMenu({ changeLineMode, editor }) {
+export default function SceneryMenu({ editor }) {
   const onAddShape = async (shape, cb) => {
     typeof cb === 'function' && cb();
 
@@ -37,10 +37,7 @@ export default function SceneryMenu({ changeLineMode, editor }) {
     let origX;
     let origY;
 
-    changeLineMode(false);
-
     const offDown = canvas.on('mouse:down', o => {
-      canvas.selection = false;
       isDown = true;
       const pointer = o.scenePoint;
       origX = pointer.x;
@@ -69,6 +66,7 @@ export default function SceneryMenu({ changeLineMode, editor }) {
           stroke: 'black',
           strokeWidth: 1,
           fill: fillPattern,
+          hasControls: false,
         });
       canvas.add(sceneryObject);
     });
@@ -98,11 +96,15 @@ export default function SceneryMenu({ changeLineMode, editor }) {
       canvas.renderAll();
     });
 
-    const offUp = canvas.on('mouse:up', () => {
+    const stop = () => {
       offDown();
       offMove();
       offUp();
-      isDown = false;
+      canvas.set({ selection: true, skipTargetFind: false });
+    };
+
+    const offUp = canvas.on('mouse:up', () => {
+      stop();
       if (sceneryObject) {
         sceneryObject.setCoords();
         sceneryObject.setControlsVisibility({
@@ -114,11 +116,25 @@ export default function SceneryMenu({ changeLineMode, editor }) {
           br: false,
           tl: false,
           tr: false,
-          mtr: shape === 'rect',
+          mtr: true,
         });
       }
-      canvas.selection = true;
+      editor.completeTool();
     });
+
+    editor.startTool({
+      kind: 'scenery',
+      stop() {
+        stop();
+        if (sceneryObject) {
+          canvas.remove(sceneryObject);
+        }
+      },
+    });
+    canvas.discardActiveObject();
+    // so that dragging draws, rather than moving or selecting what's already there
+    canvas.set({ selection: false, skipTargetFind: true });
+    canvas.requestRenderAll();
   };
 
   const sceneryPopupState = usePopupState({ variant: 'popover', popupId: 'sceneryMenu' });

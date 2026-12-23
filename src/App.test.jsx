@@ -7,6 +7,11 @@ vi.mock('./applications/autotest-map/fabricCanvas', () => ({
   default: () => <div data-testid="canvas" />,
 }));
 
+vi.mock('./applications/autotest-map/renderMap', () => ({
+  default: async () => 'data:image/png;base64,',
+  pageSize: { width: 800, height: 1100 },
+}));
+
 // Compile every tool up front, so lazy loading can't outlast a findBy timeout.
 import.meta.glob('./applications/*/index.jsx', { eager: true });
 
@@ -47,6 +52,7 @@ describe('App', () => {
     ['headlight-aiming', () => screen.findByLabelText('Distance (mm)')],
     ['tyre-size-calculator', () => screen.findByText('Circumference')],
     ['autotest-map', () => screen.findByTestId('canvas')],
+    ['autotest-library', () => screen.findByRole('heading', { name: 'Autotest Library' })],
   ])('opens %s from the URL', async (id, findContent) => {
     window.location.hash = `#/${id}`;
     render(<App />);
