@@ -19,6 +19,7 @@ import './App.css';
 import HeadlightAiming, { HeadlightAimingListItem } from './applications/headlight-aiming';
 import TimeJogger, { TimeJoggerListItem } from './applications/time-jogger';
 import TyreSize, { TyreSizeListItem } from './applications/tyre-size-calculator';
+import AutotestMapper, { AutotestMapperListItem } from './applications/autotest-map';
 
 function App() {
   const [selectedApplication, changeSelectedApplication] = useState(0);
@@ -46,6 +47,7 @@ function App() {
       case 1: return <TimeJogger />
       case 2: return <HeadlightAiming />
       case 3: return <TyreSize />
+      case 4: return <AutotestMapper />
       default: return <Typography>👈 Select a tool from the menu.</Typography>
     }
   }
@@ -67,6 +69,9 @@ function App() {
           onClick={onListItemClick}
           selected={selectedApplication} />
         <TyreSizeListItem
+          onClick={onListItemClick}
+          selected={selectedApplication} />
+        <AutotestMapperListItem
           onClick={onListItemClick}
           selected={selectedApplication} />
       </List>

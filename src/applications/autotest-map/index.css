@@ -1,0 +1,10 @@
+.autotest-map {
+  border: 1px solid red;
+  box-sizing: content-box;
+  text-align: center;
+  width: 800px;
+}
+
+.autotest-map .delete-button {
+  color: red;
+}
