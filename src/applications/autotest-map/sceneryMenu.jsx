@@ -1,5 +1,4 @@
 import React, { Fragment } from 'react';
-import { Circle, Pattern, Rect, util } from 'fabric';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import Button from '@mui/material/Button';
 import Menu from '@mui/material/Menu';
@@ -10,8 +9,7 @@ import {
   bindMenu,
 } from 'material-ui-popup-state/hooks';
 
-// inlined, so saved maps don't link back to the server that made them
-import fillImage from './fill.png?inline';
+import { createObject } from './mapObjects';
 
 export default function SceneryMenu({ editor }) {
   const onAddShape = async (shape, cb) => {
@@ -22,15 +20,12 @@ export default function SceneryMenu({ editor }) {
       return;
     }
 
-    const img = await util.loadImage(fillImage);
+    // sized as it's drawn
+    const size = shape === 'rectangle' ? { width: 0, height: 0 } : { radius: 0 };
+    const newObject = await createObject({ type: shape, ...size });
     if (canvas.disposed) {
       return;
     }
-
-    const fillPattern = new Pattern({
-      source: img,
-      repeat: 'repeat',
-    });
 
     let sceneryObject;
     let isDown = false;
@@ -43,31 +38,8 @@ export default function SceneryMenu({ editor }) {
       origX = pointer.x;
       origY = pointer.y;
 
-      sceneryObject = shape === 'rect'
-        ? new Rect({
-          left: origX,
-          top: origY,
-          originX: 'left',
-          originY: 'top',
-          width: 0,
-          height: 0,
-          angle: 0,
-          fill: fillPattern,
-          stroke: 'black',
-          strokeWidth: 1,
-          transparentCorners: false,
-        })
-        : new Circle({
-          left: origX,
-          top: origY,
-          originX: 'center',
-          originY: 'center',
-          radius: 0,
-          stroke: 'black',
-          strokeWidth: 1,
-          fill: fillPattern,
-          hasControls: false,
-        });
+      sceneryObject = newObject;
+      sceneryObject.set({ left: origX, top: origY });
       canvas.add(sceneryObject);
     });
 
@@ -78,7 +50,7 @@ export default function SceneryMenu({ editor }) {
 
       const pointer = o.scenePoint;
 
-      if (shape === 'rect') {
+      if (shape === 'rectangle') {
         if (origX > pointer.x) {
           sceneryObject.set({ left: Math.abs(pointer.x) });
         }
@@ -107,17 +79,6 @@ export default function SceneryMenu({ editor }) {
       stop();
       if (sceneryObject) {
         sceneryObject.setCoords();
-        sceneryObject.setControlsVisibility({
-          mt: false,
-          mb: false,
-          ml: false,
-          mr: false,
-          bl: false,
-          br: false,
-          tl: false,
-          tr: false,
-          mtr: true,
-        });
       }
       editor.completeTool();
     });
@@ -145,7 +106,7 @@ export default function SceneryMenu({ editor }) {
         Add Scenery
       </Button>
       <Menu {...bindMenu(sceneryPopupState)}>
-        <MenuItem onClick={() => onAddShape('rect', sceneryPopupState.close)}>Rectangle</MenuItem>
+        <MenuItem onClick={() => onAddShape('rectangle', sceneryPopupState.close)}>Rectangle</MenuItem>
         <MenuItem onClick={() => onAddShape('circle', sceneryPopupState.close)}>Circle</MenuItem>
       </Menu>
     </Fragment>

@@ -25,8 +25,8 @@ vi.mock('./catalogue', async importOriginal => {
       if (path.includes('test-2')) {
         return 'not JSON';
       }
-      const highlights = path.includes('winter') ? ['#ffe600'] : [null];
-      return JSON.stringify({ objects: [{ type: 'Route', highlights }] });
+      const highlights = path.includes('winter') ? [{ from: 0, to: 1, colour: '#ffe600' }] : undefined;
+      return JSON.stringify({ formatVersion: 1, objects: [{ type: 'route', points: [[0, 0], [9, 9]], highlights }] });
     },
   };
 });
@@ -41,7 +41,7 @@ const open = async route => {
   await act(async () => render(<AutotestLibrary />));
 };
 
-const drawnHighlights = () => renderMap.mock.lastCall[0].objects[0].highlights;
+const drawnHighlights = () => renderMap.mock.lastCall[0][0].highlights?.[0].colour;
 const getSwitch = () => screen.queryByRole('switch', { name: 'Highlighting' });
 
 afterEach(() => {
@@ -54,12 +54,12 @@ test('leaves highlighting off until it is switched on, and remembers that', asyn
   await open('autotest-library/winter-autotest/test-1');
 
   expect(getSwitch()).not.toBeChecked();
-  expect(drawnHighlights()).toEqual([]);
+  expect(drawnHighlights()).toBeUndefined();
 
   await act(async () => fireEvent.click(getSwitch()));
 
   expect(getSwitch()).toBeChecked();
-  expect(drawnHighlights()).toEqual(['#ffe600']);
+  expect(drawnHighlights()).toBe('#ffe600');
   expect(window.localStorage.getItem('autotest-library.showHighlights')).toBe('true');
 });
 
@@ -69,7 +69,7 @@ test('uses the remembered choice', async () => {
   await open('autotest-library/winter-autotest/test-1');
 
   expect(getSwitch()).toBeChecked();
-  expect(drawnHighlights()).toEqual(['#ffe600']);
+  expect(drawnHighlights()).toBe('#ffe600');
 });
 
 test('offers highlighting on an event that has some', async () => {

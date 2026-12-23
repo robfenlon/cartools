@@ -21,6 +21,7 @@ import * as api from './api';
 import createEditor from './editor';
 import FabricCanvas from './fabricCanvas';
 import HighlightMenu from './highlightMenu';
+import { parseMap, stringifyMap } from './mapFile';
 import { handleKeyDown, handleKeyUp } from './keyboard';
 import ObjectsMenu from './objectsMenu';
 import printMap from './printMap';
@@ -75,8 +76,8 @@ function AutotestMapper() {
 
   // shows the text of a saved file
   const openMap = useCallback(async text => {
-    const saved = api.fromSavedMap(JSON.parse(text));
-    await editor.load(saved.canvasData);
+    const saved = parseMap(text);
+    await editor.load(saved.objects);
     setEventName(saved.eventName);
     setTestNumber(saved.testNumber);
   }, [editor]);
@@ -98,9 +99,7 @@ function AutotestMapper() {
 
   useEffect(() => {
     if (isReady) {
-      keepDraft(JSON.stringify(
-        api.toSavedMap(JSON.parse(editor.getSnapshot()), { eventName, testNumber })
-      ));
+      keepDraft(stringifyMap({ objects: JSON.parse(editor.getSnapshot()), eventName, testNumber }));
     }
   }, [editor, editorState, eventName, isReady, testNumber]);
 
@@ -110,9 +109,7 @@ function AutotestMapper() {
     }
     // so that a half-placed object isn't saved
     editor.stopTool();
-    const serialized = JSON.stringify(
-      api.toSavedMap(editor.canvas.toObject(), { eventName, testNumber })
-    );
+    const serialized = stringifyMap({ objects: editor.getObjects(), eventName, testNumber });
     const bytes = new TextEncoder().encode(serialized);
     const blob = new Blob([bytes], {
       type: "application/json;charset=utf-8"

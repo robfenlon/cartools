@@ -1,24 +1,11 @@
-import { ActiveSelection, FabricObject } from 'fabric';
+import { ActiveSelection } from 'fabric';
 
 import createHighlightTool from './highlightTool';
 import createHistory from './history';
+import { createObject, describeObject, preventStretching } from './mapObjects';
 import { pageSize } from './renderMap';
 import createRouteTool from './routeTool';
 import Route from './shapes/route';
-
-// Saved with each object, so pylons still can't be rotated after loading or undoing.
-FabricObject.customProperties = ['hasControls'];
-
-// Objects can be moved and rotated, but not stretched. Fabric doesn't save this.
-const preventStretching = object => {
-  if (!(object instanceof Route)) {
-    object.setControlsVisibility({
-      mt: false, mb: false, ml: false, mr: false,
-      tl: false, tr: false, bl: false, br: false,
-      mtr: true,
-    });
-  }
-};
 
 // Everything the toolbar and keyboard can do to the map.
 // onChange is given the state the toolbar shows, whenever it changes.
@@ -26,7 +13,8 @@ export default function createEditor(canvas, onChange) {
   canvas.setDimensions(pageSize);
   canvas.setTargetFindTolerance(8);
 
-  const takeSnapshot = () => JSON.stringify(canvas.toObject());
+  const getObjects = () => canvas.getObjects().map(describeObject);
+  const takeSnapshot = () => JSON.stringify(getObjects());
   const history = createHistory(takeSnapshot());
   let reversed = false;
   // What the mouse is being used for, if not for selecting: { kind, stop }
@@ -50,15 +38,14 @@ export default function createEditor(canvas, onChange) {
     notify();
   };
 
-  const show = canvasData => {
+  const show = objects => {
     // one at a time, so holding down undo can't show them out of order
     restoring = restoring.catch(() => {}).then(async () => {
-      if (canvas.disposed) {
-        return;
-      }
-      await canvas.loadFromJSON(canvasData);
+      // all of them first, so a broken file leaves the map as it was
+      const created = await Promise.all(objects.map(createObject));
       if (!canvas.disposed) {
-        canvas.getObjects().forEach(preventStretching);
+        canvas.clear();
+        canvas.add(...created);
         canvas.renderAll();
         notify();
       }
@@ -98,6 +85,7 @@ export default function createEditor(canvas, onChange) {
     commit,
     // the map as of the last finished change
     getSnapshot: history.getPresent,
+    getObjects,
     stopTool,
 
     // Takes over the mouse. `stop` must undo anything unfinished.
@@ -154,9 +142,9 @@ export default function createEditor(canvas, onChange) {
       }
     },
 
-    async load(canvasData) {
+    async load(objects) {
       stopTool();
-      await show(canvasData);
+      await show(objects);
       if (!canvas.disposed) {
         commit();
       }
@@ -171,8 +159,11 @@ export default function createEditor(canvas, onChange) {
       commit();
     },
 
-    async copy() {
-      clipboard = await canvas.getActiveObject()?.clone() ?? clipboard;
+    copy() {
+      const objects = canvas.getActiveObjects().map(describeObject);
+      if (objects.length) {
+        clipboard = { objects, offset: 0 };
+      }
     },
 
     async paste() {
@@ -180,24 +171,19 @@ export default function createEditor(canvas, onChange) {
         return;
       }
       // offset each paste, so it doesn't hide what it was copied from
-      clipboard.set({ left: clipboard.left + 20, top: clipboard.top + 20 });
-      const pasted = await clipboard.clone();
+      clipboard.offset += 20;
+      const { objects, offset } = clipboard;
+      const pasted = await Promise.all(objects.map(createObject));
       if (canvas.disposed) {
         return;
       }
+      pasted.forEach(object => {
+        object.set({ left: object.left + offset, top: object.top + offset });
+        object.setCoords();
+      });
       canvas.discardActiveObject();
-      if (pasted instanceof ActiveSelection) {
-        pasted.canvas = canvas;
-        pasted.forEachObject(object => {
-          preventStretching(object);
-          canvas.add(object);
-        });
-      } else {
-        canvas.add(pasted);
-      }
-      preventStretching(pasted);
-      pasted.setCoords();
-      canvas.setActiveObject(pasted);
+      canvas.add(...pasted);
+      canvas.setActiveObject(pasted.length > 1 ? new ActiveSelection(pasted, { canvas }) : pasted[0]);
       canvas.requestRenderAll();
       commit();
     },

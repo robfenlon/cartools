@@ -1,4 +1,6 @@
-import { getEvents } from './catalogue';
+import { events, getEvents, loadTest } from './catalogue';
+
+const savedTests = events.flatMap(({ tests }) => tests);
 
 const manifests = {
   './events/spring-autotest/event.json': { name: 'Spring Autotest', date: '2026-03-01' },
@@ -45,4 +47,11 @@ test('lists tests in number order, each with its own address', () => {
 
 test('can list an event before it has tests', () => {
   expect(getEvents(manifests, [])[0].tests).toEqual([]);
+});
+
+test.each(savedTests)('$route is in the current format', async ({ path }) => {
+  const { formatVersion, objects } = JSON.parse(await loadTest(path));
+
+  expect(formatVersion).toBe(1);
+  expect(objects.filter(({ type }) => type === 'fabric')).toEqual([]);
 });

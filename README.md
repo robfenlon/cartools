@@ -37,4 +37,6 @@ Save the tests from the Autotest Mapper, and describe the event in `event.json`:
 ```
 
 Everything in `event.json` is optional. The newest event is listed first.
+The test files are readable enough to edit by hand. The format is described in `src/applications/autotest-map/mapFile.js`.
+
 Anything pushed to `main` is public, so wait to push a test that competitors shouldn't see yet.

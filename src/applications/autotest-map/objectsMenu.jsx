@@ -9,13 +9,18 @@ import {
   bindMenu,
 } from 'material-ui-popup-state/hooks';
 
-import CreatePylon from './shapes/pylon.js';
-import CreateGate from './shapes/gate.js';
-import { createFinish, createStart } from './shapes/timegates.js';
-import CreateGarage from './shapes/garage.js';
-import CreateL from './shapes/l.js';
-import CreateTripleLine from './shapes/triple_line.js';
-import CreateCross from './shapes/cross.js';
+import { createObject } from './mapObjects';
+
+const gates = [
+  { name: 'Regular', shape: { type: 'gate', length: 80 } },
+  { name: 'Wide', shape: { type: 'gate', length: 160 } },
+  { name: 'L', shape: { type: 'l' } },
+  { name: 'Triple Line', shape: { type: 'tripleLine' } },
+  { name: 'Cross', shape: { type: 'cross' } },
+  { name: 'Garage', shape: { type: 'garage', width: 80, height: 80 } },
+  { name: 'Start', shape: { type: 'start', length: 80 } },
+  { name: 'Finish', shape: { type: 'finish', length: 80 } },
+];
 
 export default function ObjectsMenu({ editor }) {
   // The object follows the mouse until the next click.
@@ -51,14 +56,14 @@ export default function ObjectsMenu({ editor }) {
     canvas.renderAll();
   };
 
-  const onAddObject = async (fn, cb) => {
+  const onAddObject = async (shape, cb) => {
     typeof cb === 'function' && cb();
 
     if (!editor) {
       return;
     }
 
-    const object = await fn();
+    const object = await createObject(shape);
     if (!editor.canvas.disposed) {
       placeObject(object);
     }
@@ -72,16 +77,11 @@ export default function ObjectsMenu({ editor }) {
         Add Gate
       </Button>
       <Menu {...bindMenu(gatesPopupState)}>
-        <MenuItem onClick={() => onAddObject(() => CreateGate(80), gatesPopupState.close)}>Regular</MenuItem>
-        <MenuItem onClick={() => onAddObject(() => CreateGate(160), gatesPopupState.close)}>Wide</MenuItem>
-        <MenuItem onClick={() => onAddObject(CreateL, gatesPopupState.close)}>L</MenuItem>
-        <MenuItem onClick={() => onAddObject(CreateTripleLine, gatesPopupState.close)}>Triple Line</MenuItem>
-        <MenuItem onClick={() => onAddObject(CreateCross, gatesPopupState.close)}>Cross</MenuItem>
-        <MenuItem onClick={() => onAddObject(CreateGarage, gatesPopupState.close)}>Garage</MenuItem>
-        <MenuItem onClick={() => onAddObject(createStart, gatesPopupState.close)}>Start</MenuItem>
-        <MenuItem onClick={() => onAddObject(createFinish, gatesPopupState.close)}>Finish</MenuItem>
+        {gates.map(({ name, shape }) => (
+          <MenuItem key={name} onClick={() => onAddObject(shape, gatesPopupState.close)}>{name}</MenuItem>
+        ))}
       </Menu>
-      <Button variant="contained" onClick={() => onAddObject(CreatePylon)}>Add Pylon</Button>
+      <Button variant="contained" onClick={() => onAddObject({ type: 'pylon' })}>Add Pylon</Button>
     </Fragment>
   );
 }

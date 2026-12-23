@@ -8,6 +8,7 @@ import Paper from '@mui/material/Paper';
 import PrintIcon from '@mui/icons-material/PrintOutlined';
 
 import PageHeader from '../../components/PageHeader';
+import { parseMap, stringifyMap } from '../autotest-map/mapFile';
 import printMap from '../autotest-map/printMap';
 import { sendCopy } from '../autotest-map/session';
 import HighlightSwitch from './highlightSwitch';
@@ -22,7 +23,7 @@ export default function TestViewer({ event, test }) {
   const next = event.tests[index + 1];
 
   // the event's details may have changed since the test was saved
-  const editCopy = () => sendCopy(JSON.stringify({ ...JSON.parse(text), eventName: event.name }));
+  const editCopy = () => sendCopy(stringifyMap({ ...parseMap(text), eventName: event.name }));
 
   return (
     <Box sx={{ maxWidth: 800 }}>

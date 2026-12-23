@@ -1,16 +1,16 @@
 import { StaticCanvas } from 'fabric';
 
-import './shapes/route'; // so that saved routes can be drawn
+import { createObject } from './mapObjects';
 
 // Roughly the shape of an A4 page, less its margins and heading.
 export const pageSize = { width: 800, height: 1100 };
 
-// Draws a saved map as a picture, returning its data URL.
-export default async function renderMap(canvasData, scale) {
+// Draws a map's objects as a picture, returning its data URL.
+export default async function renderMap(objects, scale) {
   const canvas = new StaticCanvas(undefined, { ...pageSize, renderOnAddRemove: false });
 
   try {
-    await canvas.loadFromJSON(canvasData);
+    canvas.add(...await Promise.all(objects.map(createObject)));
     return canvas.toDataURL({ multiplier: scale });
   } finally {
     await canvas.dispose();
