@@ -21,3 +21,4 @@ jobs:
         AWS_REGION: eu-west-1
         SOURCE_DIR: build
         DEST_DIR: cartools-prod
+        CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
