@@ -11,10 +11,10 @@ import {
 } from 'material-ui-popup-state/hooks';
 
 const colours = [
-  { name: 'Yellow', value: '#ffe600' },
-  { name: 'Pink', value: '#ff4fa3' },
   { name: 'Green', value: '#3ddc4b' },
+  { name: 'Yellow', value: '#ffe600' },
   { name: 'Blue', value: '#2fb4ff' },
+  { name: 'Pink', value: '#ff4fa3' },
   { name: 'Orange', value: '#ff9a1f' },
 ];
 
